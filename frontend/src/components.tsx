@@ -1,0 +1,124 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, animate, motion, useReducedMotion } from 'motion/react';
+import { CheckCircle2, Info, TriangleAlert } from 'lucide-react';
+
+/* 21st.dev-style primitives, implemented in-code for Khayal's design system. */
+
+export function Reveal({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
+  return (
+    <motion.div
+      className={className}
+      initial={{ opacity: 0, y: 26 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-40px' }}
+      transition={{ type: 'spring', stiffness: 90, damping: 18, delay }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/** Animated number ticker (spring-interpolated, tabular figures). */
+export function NumberTicker({ value, decimals = 1, suffix = '' }: { value: number; decimals?: number; suffix?: string }) {
+  const [display, setDisplay] = useState(value);
+  const prev = useRef(value);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (reduce) { setDisplay(value); prev.current = value; return; }
+    const controls = animate(prev.current, value, {
+      type: 'spring', stiffness: 70, damping: 16,
+      onUpdate: (v) => setDisplay(v),
+    });
+    prev.current = value;
+    return () => controls.stop();
+  }, [value, reduce]);
+  return <span className="ticker">{display.toFixed(decimals)}{suffix}</span>;
+}
+
+/** Card with a cursor-following warm spotlight (hover devices only via CSS). */
+export function SpotlightCard({ children, className = '' }: { children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLElement | null>(null);
+  return (
+    <section
+      ref={ref}
+      className={`card spotlight ${className}`}
+      onMouseMove={(e) => {
+        const el = ref.current; if (!el) return;
+        const r = el.getBoundingClientRect();
+        el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        el.style.setProperty('--my', `${e.clientY - r.top}px`);
+      }}
+    >
+      {children}
+    </section>
+  );
+}
+
+/** Segmented control with a spring layout pill. */
+export function Segmented<T extends string>({
+  options, value, onChange, ariaLabel, id,
+}: {
+  options: { value: T; label: ReactNode; disabled?: boolean }[];
+  value: T; onChange: (v: T) => void; ariaLabel: string; id: string;
+}) {
+  return (
+    <div className="segmented" role="group" aria-label={ariaLabel}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          className={`seg-btn ${value === o.value ? 'active' : ''}`}
+          aria-pressed={value === o.value}
+          disabled={o.disabled}
+          onClick={() => onChange(o.value)}
+        >
+          {value === o.value && (
+            <motion.span layoutId={`seg-pill-${id}`} className="seg-pill"
+              transition={{ type: 'spring', stiffness: 420, damping: 34 }} />
+          )}
+          <span className="seg-label">{o.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Accessible switch with spring knob. */
+export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label}
+      className={`toggle ${checked ? 'on' : ''}`} onClick={() => onChange(!checked)}>
+      <motion.span className="toggle-knob" layout transition={{ type: 'spring', stiffness: 500, damping: 32 }} />
+    </button>
+  );
+}
+
+export function Skeleton({ lines = 3 }: { lines?: number }) {
+  return (
+    <div className="skeleton" aria-hidden>
+      {Array.from({ length: lines }, (_, i) => (
+        <div key={i} className="skeleton-line" style={{ width: `${92 - i * 14}%` }} />
+      ))}
+    </div>
+  );
+}
+
+/* ---------- toasts ---------- */
+export interface Toast { id: number; text: string; kind: 'ok' | 'info' | 'warn'; action?: { label: string; onClick: () => void } }
+export function ToastStack({ toasts }: { toasts: Toast[] }) {
+  return (
+    <div className="toast-stack" aria-live="polite">
+      <AnimatePresence>
+        {toasts.map((t) => (
+          <motion.div key={t.id} className={`toast toast-${t.kind}`}
+            initial={{ opacity: 0, y: 18, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.97 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 28 }}>
+            {t.kind === 'ok' ? <CheckCircle2 size={19} /> : t.kind === 'warn' ? <TriangleAlert size={19} /> : <Info size={19} />}
+            <span>{t.text}</span>{t.action && <button className="toast-action" onClick={t.action.onClick}>{t.action.label}</button>}
+          </motion.div>
+        ))}
+      </AnimatePresence>
+    </div>
+  );
+}

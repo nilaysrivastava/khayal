@@ -1,0 +1,19 @@
+# Fallback hosting only. Primary frontend hosting is S3 (ap-southeast-2) +
+# CloudFront (OAC) from infra/ (CDK), published via scripts/deploy-frontend.sh.
+# Kept so Amplify Hosting can be connected later without changes.
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - npm ci
+    build:
+      commands:
+        - npm run build
+  artifacts:
+    baseDirectory: frontend/dist
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - node_modules/**/*

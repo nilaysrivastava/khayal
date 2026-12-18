@@ -1,0 +1,50 @@
+{
+  "room": {
+    "bedPosition": "middle",
+    "calibrationFactor": 1.0,
+    "calibrationNights": 0,
+    "ceilingHeightM": 3.0,
+    "city": "Lucknow",
+    "draught": "high",
+    "heaterOnHours": [
+      21,
+      22
+    ],
+    "heaterPowerW": 1000,
+    "heaterType": "electric",
+    "id": "demo-amma-lucknow",
+    "initialIndoorC": 19,
+    "insulation": "poor",
+    "label": "Amma ka kamra, Lucknow (SIMULATED demo room)",
+    "language": "hinglish",
+    "parentName": "Amma",
+    "roomLengthM": 3.6,
+    "roomWidthM": 3.0,
+    "simulated": true,
+    "topFloor": true,
+    "windowAreaM2": 1.8,
+    "windowDirection": "N"
+  },
+  "weather": {
+    "fetchedAt": "2026-12-18T18:00:00+05:30",
+    "hourlyOutdoorC": [
+      15.5,
+      14.5,
+      13.5,
+      12.5,
+      11.5,
+      11.0,
+      10.5,
+      10.0,
+      9.5,
+      9.0,
+      8.5,
+      8.5,
+      9.0,
+      10.0,
+      11.5
+    ],
+    "simulated": true,
+    "source": "SIMULATED Lucknow December night (demo fixture; production uses Open-Meteo hourly forecast)"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "khayal-infra",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Khayal CDK stack — ap-southeast-2 (Sydney), the project's selected Region.",
+  "scripts": {
+    "synth": "cdk synth",
+    "diff": "cdk diff",
+    "deploy": "cdk deploy --require-approval never",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.170.0",
+    "constructs": "^10.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "aws-cdk": "^2.170.0",
+    "esbuild": "^0.24.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.0"
+  }
+}
