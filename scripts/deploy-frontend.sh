@@ -33,4 +33,4 @@ if [ -n "${DISTRIBUTION_ID:-}" ] && [ "$DISTRIBUTION_ID" != "None" ]; then
   "$AWS" cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths '/*' \
     --query 'Invalidation.Id' --output text
 fi
-echo "HTTPS app: ${APP_URL:-<AppUrl output>}   (HTTP mirror: ${SITE_URL:-n/a})"
+echo "HTTPS app: ${APP_URL:-<AppUrl output>}   (legacy HTTP endpoint, not for sharing: ${SITE_URL:-n/a})"

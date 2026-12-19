@@ -119,6 +119,8 @@ a little at a time.
 - Each family's data is stored under their Cognito user id, taken from the
   signed token and never from the request body (`backend/src/user-data.ts`).
 
+![How this message was written: the template label and the checks](docs/images/ai-cage.jpg)
+
 ## Architecture
 
 ```mermaid

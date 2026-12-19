@@ -22,7 +22,7 @@ and Polly Kajal (neural, hi-IN) is supported there.
 | Polly Kajal neural hi-IN (Sydney) | Hindi voice MP3 → voice bucket, 12 h presigned URL; labelled text fallback on any failure |
 | DynamoDB single table (pay-per-request, PITR, RETAIN) | Idempotent nightly runs `pk=ROOM#<id> sk=RUN#<date>` (conditional put); room facts/consent/audit later |
 | S3 voice bucket | Private, SSL-only, 30-day expiry |
-| S3 site bucket | Built app, read by `SiteFn` (HTTPS) and mirrored by the S3 website endpoint (HTTP) |
+| S3 site bucket | Built app, read by `SiteFn` (HTTPS) . The old S3 website endpoint (HTTP) is legacy; link only the HTTPS `AppUrl` |
 | Step Functions | Escalation Amma → wait 20 m → family → wait 20 m → backup. Deployed; not yet started by any route (Amma's reply is recorded in-app) |
 | EventBridge | 18:00 IST runs every stored room with live Open-Meteo weather, once a night (`RUN#<room>#<date>#night`); 08:00 IST is a no-op (check-in is a tap in the app) |
 | SNS topic | Family alerts (Lambda may publish; no subscriptions yet) |
@@ -57,7 +57,7 @@ scripts/deploy-smoke.sh <ApiUrl output>
 ```
 
 Expected stack outputs: `AppUrl` (HTTPS app), `ApiUrl`, `SimulateUrl`, `HealthUrl`,
-`SiteUrl` (HTTP mirror), `SiteBucketName`, `UserPoolId`, `UserPoolClientId`, `TableName`, `VoiceBucketName`,
+`SiteUrl` (legacy HTTP endpoint, do not share), `SiteBucketName`, `UserPoolId`, `UserPoolClientId`, `TableName`, `VoiceBucketName`,
 `EscalationStateMachineArn`, `FamilyAlertsTopicArn`.
 
 If Bedrock returns access-denied on first smoke: enable Nova Lite model
