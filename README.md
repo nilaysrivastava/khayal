@@ -13,7 +13,7 @@ tap.
 | App | https://ekayw9aiuj.execute-api.ap-southeast-2.amazonaws.com/ |
 | Demo (no sign-in) | https://ekayw9aiuj.execute-api.ap-southeast-2.amazonaws.com/#/demo |
 | Amma's phone view (demo) | https://ekayw9aiuj.execute-api.ap-southeast-2.amazonaws.com/#/amma/demo |
-| Video | _YouTube link_ |
+| Video | VIDEO_LINK |
 
 ![Landing page](docs/images/landing.jpg)
 
