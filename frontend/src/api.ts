@@ -19,7 +19,10 @@ import {
    Every call sends Authorization: Bearer <Cognito id token>. */
 
 export interface Profile { displayName?: string; language?: Lang; email?: string }
+export interface AmmaReplyRecord { roomId: string; date: string; at: string; reply: string; family: string }
 export interface MeData {
+  replies: AmmaReplyRecord[];
+  ammaLinks: Record<string, string>;
   profile: Profile;
   rooms: RoomProfile[];
   history: HistoryEntry[];
@@ -109,6 +112,8 @@ export function normalizeMe(raw: unknown): MeData {
   const roomsRaw = Array.isArray(m.rooms) ? m.rooms : [];
   const familyRaw = Array.isArray(m.family) ? m.family : [];
   return {
+    replies: Array.isArray(m.replies) ? (m.replies as AmmaReplyRecord[]) : [],
+    ammaLinks: (m.ammaLinks && typeof m.ammaLinks === 'object' ? m.ammaLinks : {}) as Record<string, string>,
     profile,
     rooms: roomsRaw.map(normalizeRoom).filter((r): r is RoomProfile => !!r && !!r.id),
     history: Array.isArray(m.history) ? (m.history as HistoryEntry[]) : [],
@@ -145,10 +150,43 @@ export const api = {
   async addHistory(entry: HistoryEntry): Promise<void> {
     await request('POST', '/me/history', { entry });
   },
+  async createAmmaLink(roomId: string): Promise<string> {
+    const res = await request<{ token: string }>('POST', `/me/rooms/${encodeURIComponent(roomId)}/amma-link`);
+    return res.token;
+  },
+  async revokeAmmaLink(roomId: string): Promise<void> {
+    await request('DELETE', `/me/rooms/${encodeURIComponent(roomId)}/amma-link`);
+  },
   async exportData(): Promise<unknown> {
     return request<unknown>('GET', '/me/export');
   },
   async deleteAccount(): Promise<void> {
     await request('DELETE', '/me');
   },
+};
+
+/* ---------- Amma's page: public, token-scoped (no sign-in) ---------- */
+export interface AmmaView {
+  parentName: string; date: string; optedIn: boolean;
+  replies: { reply: string; at: string }[];
+  risk?: string; action?: { titleHi: string; titleEn: string } | null;
+  messageText?: string; messageSource?: string;
+  audioUrl?: string | null; voiceSource?: string; weatherSource?: string; unavailable?: string;
+}
+export interface AmmaReplyResult { reply: string; at: string; family: string; textHi: string; textEn: string }
+
+async function publicJson<T>(method: string, path: string, body?: unknown): Promise<T> {
+  if (!API_BASE) throw new ApiError(0, 'API is not configured in this build.');
+  const res = await fetch(`${API_BASE}${path}`, {
+    method,
+    headers: body !== undefined ? { 'content-type': 'application/json' } : undefined,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const payload = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (!res.ok) throw new ApiError(res.status, payload.error ?? `HTTP ${res.status}`);
+  return payload;
+}
+export const ammaApi = {
+  view: (token: string) => publicJson<AmmaView>('GET', `/amma/${encodeURIComponent(token)}`),
+  reply: (token: string, reply: string) => publicJson<AmmaReplyResult>('POST', `/amma/${encodeURIComponent(token)}/reply`, { reply }),
 };

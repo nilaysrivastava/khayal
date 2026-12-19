@@ -158,10 +158,11 @@ describe('/me routes (in-memory store, two users)', () => {
     expect(payload.persistence).toBe('dynamodb');
 
     const items = await store.query(userPk(SUB_A));
-    expect(items.map((i) => i.sk).sort()).toEqual([
-      `HISTORY#2026-12-18#run-${room.id}`,
-      `RUN#${room.id}#2026-12-18`,
-    ]);
+    const sks = items.map((i) => i.sk).sort();
+    expect(sks[0]).toBe(`HISTORY#2026-12-18#run-${room.id}`);
+    // Run key carries an input hash, so a changed room/forecast is never a stale replay.
+    expect(sks[1]).toMatch(new RegExp(`^RUN#${room.id}#2026-12-18#[0-9a-f]{16}$`));
+    expect(sks).toHaveLength(2);
     expect(await store.query(userPk(SUB_B))).toEqual([]);
 
     const second = await simulateHandler(authEvent('POST', '/me/simulate', SUB_A, body), null, deps);

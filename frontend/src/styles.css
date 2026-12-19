@@ -379,3 +379,46 @@ code { background: #f3e5c8; padding: 1px 6px; border-radius: 6px; font-size: 0.9
 .toast-action{background:var(--amber);color:#2b1a08;border:0;border-radius:999px;font-weight:800;padding:8px 16px;min-height:44px;cursor:pointer;margin-left:auto}
 @media(max-width:900px){.landing-hero{grid-template-columns:1fr}.steps-grid{grid-template-columns:1fr}.nav-email{display:none}}
 @media(max-width:560px){.family-row{grid-template-columns:1fr}.hero-ctas .btn{width:100%;justify-content:center}.topnav{justify-content:center}}
+
+/* ---------- 19 Dec additions: provenance, AI cage, contact plan, Amma's phone ---------- */
+.small-note { font-size: 0.92rem; }
+.contact-plan { margin: 12px 0 4px; padding: 10px 14px; border-radius: 14px; background: var(--card-2); border: 1px solid var(--border); color: var(--ink); font-size: 0.98rem; }
+.contact-plan.contact-amma-direct { border-color: #a9c296; background: #e9f1e1; }
+.contact-plan.contact-family-first, .contact-plan.contact-family-only { border-color: #e3bc72; background: #fbecd0; }
+.ai-cage { margin: 14px 0; padding: 10px 14px; border-radius: 14px; border: 1px dashed var(--border); background: rgba(255, 250, 240, 0.6); }
+.ai-cage summary { cursor: pointer; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.check-list { list-style: none; padding-left: 0; margin: 8px 0; }
+.check-list li { padding: 6px 0; border-bottom: 1px solid rgba(228, 211, 174, 0.6); font-size: 0.95rem; }
+.check-list li.pass { color: #2f4a29; }
+.check-list li.fail { color: var(--accent); }
+.polly-player { display: grid; gap: 8px; margin: 8px 0 12px; }
+.polly-player audio { width: 100%; }
+.amma-link-panel { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: var(--card-2); border: 1px solid var(--border); }
+.link-code { word-break: break-all; font-size: 0.85rem; background: #fff; padding: 2px 6px; border-radius: 6px; }
+.measured-input { display: grid; gap: 6px; margin: 10px 0 4px; font-weight: 600; }
+.measured-input input { font-size: 1.2rem; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--border); max-width: 180px; }
+.evidence-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 8px 0 12px; }
+.evidence-grid p { margin: 6px 0 0; }
+.evidence-num { font-family: var(--font-display); font-size: 2.2rem; color: var(--accent); display: block; line-height: 1.1; }
+
+/* Amma's page: one message, three huge buttons. Built for a 70-year-old thumb. */
+.amma-main { max-width: 520px; margin: 0 auto; padding: 14px 14px 40px; }
+.amma-page { color: var(--ink); }
+.amma-demo-banner { background: var(--amber); color: #3a2508; font-weight: 700; text-align: center; padding: 8px 12px; border-radius: 12px; margin: 0 0 12px; }
+.amma-card { background: var(--card); border-radius: 26px; padding: 22px 20px; box-shadow: var(--shadow); }
+.amma-card h1 { font-size: 2.3rem; margin: 4px 0 10px; color: var(--ink); }
+.amma-eyebrow { display: flex; align-items: center; gap: 8px; color: var(--accent); font-weight: 700; margin: 0; }
+.amma-message { font-size: 1.45rem; line-height: 1.5; margin: 8px 0 16px; }
+.amma-big { font-size: 1.4rem; }
+.amma-small { font-size: 1rem; color: var(--muted); }
+.amma-play { width: 100%; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 1.6rem; font-weight: 800; padding: 18px; border-radius: 20px; border: none; background: var(--indigo); color: #fff; cursor: pointer; }
+.amma-buttons { display: grid; gap: 14px; margin: 20px 0 10px; }
+.amma-btn { display: grid; grid-template-columns: 48px 1fr; grid-template-rows: auto auto; align-items: center; text-align: left; gap: 0 14px; font-size: 1.55rem; font-weight: 800; padding: 18px 20px; border-radius: 20px; border: 3px solid transparent; cursor: pointer; min-height: 88px; }
+.amma-btn svg { grid-row: span 2; }
+.amma-btn small { font-size: 1rem; font-weight: 600; opacity: 0.8; }
+.amma-btn.tone-green { background: #dce8d2; color: #23401d; }
+.amma-btn.tone-amber { background: #f7e3bd; color: #5e3a0d; }
+.amma-btn.tone-red { background: #f4d2d2; color: #7d1d27; }
+.amma-btn.chosen { border-color: var(--ink); }
+.amma-btn:disabled { opacity: 0.6; }
+.amma-ack { font-size: 1.35rem; font-weight: 700; background: #e9f1e1; border-radius: 16px; padding: 14px 16px; color: #23401d; }

@@ -18,8 +18,8 @@ import * as tasks from 'aws-cdk-lib/aws-stepfunctions-tasks';
 import type { Construct } from 'constructs';
 
 /**
- * Khayal stack — deploy-ready, synth-verified, NOT yet deployed
- * (coordinator deploys; see infra/README.md for the exact commands).
+ * Khayal stack — deployed to ap-southeast-2 (KhayalStack, 18 Dec 2026);
+ * see infra/README.md for the exact commands.
  *
  * Region: ap-southeast-2 (Sydney), the project's selected Region under the
  * new AWS experience. All Regional resources live there; CloudFront is
@@ -32,12 +32,13 @@ import type { Construct } from 'constructs';
  * console first). The handler's verifier + labelled template/text
  * fallbacks cover either failing — never a silent fallback.
  *
- * Frontend hosting: private S3 bucket (Sydney) + CloudFront with Origin
- * Access Control. Chosen over Amplify because it is plain CDK in the same
- * stack (one deploy, no repo connection/console steps) and CloudFront is
- * allowed under the new-experience guardrails. The bucket is synced from
- * frontend/dist after deploy via scripts/deploy-frontend.sh (kept out of
- * CDK so synth never depends on a frontend build existing).
+ * Frontend hosting: CloudFront was denied on this brand-new project
+ * ("account must be verified"), so the app is served over HTTPS by API
+ * Gateway + a small site Lambda that reads the built app from the site
+ * bucket (WristHeat's pattern) — same origin as the API, no fake HTTPS.
+ * The S3 website endpoint stays as a plain-HTTP mirror. The bucket is synced
+ * from frontend/dist via scripts/deploy-frontend.sh (kept out of CDK so
+ * synth never depends on a frontend build existing).
  */
 export class KhayalStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -136,6 +137,7 @@ export class KhayalStack extends cdk.Stack {
       actions: [
         'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query',
         'dynamodb:UpdateItem', 'dynamodb:DeleteItem',
+        'dynamodb:Scan', // scheduled 6pm run lists stored rooms (filter USER#/ROOM#)
       ],
       resources: [table.tableArn],
     }));
@@ -180,6 +182,9 @@ export class KhayalStack extends cdk.Stack {
     });
     api.addRoutes({ path: '/simulate', methods: [apigwv2.HttpMethod.POST], integration });
     api.addRoutes({ path: '/health', methods: [apigwv2.HttpMethod.GET], integration });
+    // Amma's page: public but token-scoped (128-bit random, revocable). No account, no app.
+    api.addRoutes({ path: '/amma/{token}', methods: [apigwv2.HttpMethod.GET], integration });
+    api.addRoutes({ path: '/amma/{token}/reply', methods: [apigwv2.HttpMethod.POST], integration });
     // Authenticated per-user routes: Cognito JWT authorizer (ID token;
     // audience = app client id). Lambda scopes all data by claims.sub.
     const jwtAuthorizer = new HttpJwtAuthorizer(
@@ -195,15 +200,16 @@ export class KhayalStack extends cdk.Stack {
       ['/me/history', [apigwv2.HttpMethod.POST]],
       ['/me/export', [apigwv2.HttpMethod.GET]],
       ['/me/simulate', [apigwv2.HttpMethod.POST]],
+      ['/me/rooms/{id}/amma-link', [apigwv2.HttpMethod.POST, apigwv2.HttpMethod.DELETE]],
     ];
     for (const [path, methods] of authRoutes) {
       api.addRoutes({ path, methods, integration, authorizer: jwtAuthorizer });
     }
 
-    // Escalation: message Amma -> wait for ack -> family -> backup.
-    // Each step invokes the Lambda with an escalation-notify payload
-    // (idempotent per night via the run store). Until stored rooms/acks
-    // exist the Lambda answers honestly that nothing was notified.
+    // Escalation chain (Amma -> wait -> family -> backup) as a state machine.
+    // Honest status: deployed, but no route starts it yet — tonight's
+    // escalation is Amma's one-tap reply recorded in-app (POST /amma/{token}/reply).
+    // SMS/WhatsApp delivery for Indian numbers is the step that would start it.
     const notify = (id: string, step: string) => new tasks.LambdaInvoke(this, id, {
       lambdaFunction: simulateFn,
       payload: sfn.TaskInput.fromObject({ kind: 'escalation-notify', step }),
@@ -263,6 +269,24 @@ export class KhayalStack extends cdk.Stack {
       autoDeleteObjects: true,
     });
 
+    // HTTPS app: API Gateway + site Lambda reading the built app from the site bucket.
+    const siteFn = new NodejsFunction(this, 'SiteFn', {
+      entry: join(backendDir, 'src', 'site.ts'),
+      handler: 'handler',
+      runtime: lambda.Runtime.NODEJS_22_X,
+      timeout: cdk.Duration.seconds(10),
+      memorySize: 256,
+      depsLockFilePath: join(backendDir, 'package-lock.json'),
+      projectRoot: backendDir,
+      bundling: { format: OutputFormat.CJS, target: 'node22', minify: true, sourceMap: false, externalModules: [] },
+      environment: { SITE_BUCKET: siteBucket.bucketName, KHAYAL_REGION: 'ap-southeast-2' },
+    });
+    siteBucket.grantRead(siteFn);
+    const siteIntegration = new HttpLambdaIntegration('SiteIntegration', siteFn);
+    api.addRoutes({ path: '/', methods: [apigwv2.HttpMethod.GET], integration: siteIntegration });
+    api.addRoutes({ path: '/{proxy+}', methods: [apigwv2.HttpMethod.GET], integration: siteIntegration });
+
+    new cdk.CfnOutput(this, 'AppUrl', { value: `${api.apiEndpoint}/`, description: 'HTTPS web app (API Gateway + site Lambda)' });
     new cdk.CfnOutput(this, 'UserPoolId', { value: userPool.userPoolId });
     new cdk.CfnOutput(this, 'UserPoolClientId', { value: userPoolClient.userPoolClientId });
     new cdk.CfnOutput(this, 'ApiUrl', { value: api.apiEndpoint });

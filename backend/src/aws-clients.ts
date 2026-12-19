@@ -31,6 +31,7 @@ export interface BedrockLike {
 }
 
 export class BedrockLlm implements LlmClient {
+  readonly kind = 'bedrock' as const;
   private readonly client: BedrockLike;
   private readonly modelId: string;
 
@@ -133,8 +134,8 @@ export function dynamoRunStore(tableName = process.env.TABLE_NAME): RunStore | n
   if (!tableName) return null;
   const doc = DynamoDBDocumentClient.from(new DynamoDBClient({ region: awsRegion() }));
   const keys = (runKey: string) => {
-    const [roomId, date] = runKey.split('#');
-    return { pk: `ROOM#${roomId}`, sk: `RUN#${date}` };
+    const [roomId, date, hash] = runKey.split('#');
+    return { pk: `ROOM#${roomId}`, sk: `RUN#${date}${hash ? `#${hash}` : ''}` };
   };
   return {
     async get(runKey) {
@@ -169,7 +170,7 @@ import {
   AdminDeleteUserCommand, CognitoIdentityProviderClient,
 } from '@aws-sdk/client-cognito-identity-provider';
 import {
-  DeleteCommand, QueryCommand,
+  DeleteCommand, QueryCommand, ScanCommand,
 } from '@aws-sdk/lib-dynamodb';
 import type { UserItem, UserStore } from './user-data.js';
 
@@ -208,6 +209,22 @@ export function dynamoUserStore(tableName = process.env.TABLE_NAME): UserStore |
     },
     async delete(pk, sk) {
       await doc.send(new DeleteCommand({ TableName: tableName, Key: { pk, sk } }));
+    },
+    async scanRooms() {
+      // Fine at hackathon/pilot scale (one item per room); a GSI on sk is the next step.
+      const items: UserItem[] = [];
+      let startKey: Record<string, unknown> | undefined;
+      do {
+        const res = await doc.send(new ScanCommand({
+          TableName: tableName,
+          FilterExpression: 'begins_with(pk, :u) AND begins_with(sk, :r)',
+          ExpressionAttributeValues: { ':u': 'USER#', ':r': 'ROOM#' },
+          ExclusiveStartKey: startKey,
+        }));
+        items.push(...((res.Items ?? []) as UserItem[]));
+        startKey = res.LastEvaluatedKey as Record<string, unknown> | undefined;
+      } while (startKey);
+      return items;
     },
   };
 }

@@ -11,7 +11,9 @@ describe('Night Watch agent', () => {
   it('mock LLM explanation passes verification', async () => {
     const { decision, message } = await runNightWatch(room, weather, new MockLlm());
     expect(message.verified).toBe(true);
-    expect(message.source).toBe('bedrock');
+    // The local mock is labelled as a mock, never passed off as Bedrock.
+    expect(message.source).toBe('mock-llm');
+    expect(message.checks.every((c) => c.passed)).toBe(true);
     expect(decision.chosen?.id).toBe('seal-window-gap');
   });
 

@@ -29,12 +29,17 @@ export interface RoomProfile {
   /** Learned correction to heat loss, 1 = uncalibrated. Updated by morning feedback. */
   calibrationFactor: number;
   calibrationNights: number;
+  /** Optional coordinates for live weather (server-side nightly run and live mode). */
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface NightWeather {
   source: string;
   fetchedAt: string;
   simulated?: boolean;
+  /** A real past night replayed from the Open-Meteo archive (labelled RECORDED, reproducible). */
+  recorded?: boolean;
   /** Outdoor temperature (°C) at each hour starting 18:00, 15 values to 08:00. */
   hourlyOutdoorC: number[];
 }
@@ -90,4 +95,6 @@ export interface Decision {
   chosenEnsemble: EnsembleResult | null;
   headlineEn: string;
   headlineHi: string;
+  /** Non-empty when Khayal refuses to advise (stale forecast, wide disagreement). */
+  withheld: string[] | null;
 }

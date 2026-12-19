@@ -13,6 +13,7 @@ export type Route =
   | { name: 'app' }
   | { name: 'settings' }
   | { name: 'privacy' }
+  | { name: 'amma'; token: string }
   | { name: 'not-found'; path: string };
 
 const ROUTES: Record<string, Route['name']> = {
@@ -33,6 +34,8 @@ export function parseHash(hash: string): Route {
   const q = path.indexOf('?');
   if (q >= 0) path = path.slice(0, q);
   if (path.length > 1) path = path.replace(/\/+$/, '');
+  const amma = /^\/amma\/([A-Za-z0-9_-]{4,64})$/.exec(path);
+  if (amma) return { name: 'amma', token: amma[1] };
   const name = ROUTES[path];
   if (!name) return { name: 'not-found', path: path || '/' };
   return { name } as Route;

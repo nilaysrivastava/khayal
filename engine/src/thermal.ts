@@ -212,7 +212,8 @@ export function ensembleNight(
       p10: round1(percentile(beds, 0.1)),
       p50: round1(percentile(beds, 0.5)),
       p90: round1(percentile(beds, 0.9)),
-      outdoorC: results[0].points[i].outdoorC,
+      // The forecast itself, not one perturbed ensemble member's version of it.
+      outdoorC: round1(weather.hourlyOutdoorC[i]),
     };
   });
   const mins = results.map((r) => r.minBedC).sort((a, b) => a - b);

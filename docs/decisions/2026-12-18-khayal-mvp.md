@@ -55,3 +55,37 @@ userId (isolation must be server-derived), localStorage as source of
 truth for signed-in users (cache only). Live smoke: signup path,
 SRP login x2, room/profile/simulate/history persistence, isolation,
 export, delete-account; test users cleaned up (pool empty after).
+
+## 19 Dec 2026 — audit against past winners, trust fixes
+Studied Suraksha, Beacon Night Shift, The Vayu Project, WristHeat and JunkSnap
+(READMEs and live-site patterns). Changes, each with tests:
+- **Recorded night replaces the invented fixture** (Vayu): Lucknow 19 Dec 2025
+  from the Open-Meteo archive, plus the real week 19–25 Dec for the outlook.
+  Same story on real data: RED, 12.2°C, seal the window gap, ₹150, +1.2°C.
+- **Bug: stale replays.** `/simulate` cached by room id + date, so tweaking the
+  room or switching to live weather on the deployed demo returned the old answer.
+  Run keys now include a hash of every input that changes the answer.
+- **Bug: verifier gaps.** It never checked the action, allowed invented
+  temperatures within ±2.5°C, and labelled the local mock as "bedrock". Now
+  every °C and ₹ must come from tool outputs, the chosen action must be named
+  and no second action may be; the mock is labelled `mock-llm`.
+- **Bug: outdoor temperature in the chart** came from one perturbed ensemble
+  member instead of the forecast.
+- **Withhold below evidence** (Vayu, JunkSnap): stale forecast, incomplete night,
+  or ensemble spread > 6°C means no advice, with reasons.
+- **Contact policy in code** (Suraksha, Beacon): green silent, amber app-only,
+  red family-first; no opt-in means Amma is never contacted; after 2 approvals of
+  the same fix Amma hears it directly and nobody is woken (Beacon's "second time,
+  you are not woken").
+- **Amma's link** (Suraksha, WristHeat: beneficiary ≠ operator): revocable
+  token, no login, Polly voice, one-tap reply stored for the family.
+- **Nightly 18:00 IST run is real**: it was a no-op before; now it covers every
+  stored room with weather fetched server-side, idempotent per night.
+- **HTTPS via API Gateway + site Lambda** (WristHeat's CloudFront workaround);
+  the S3 HTTP URL broke clipboard/share and showed "Not secure".
+- **Measured calibration**: optional thermometer reading at dawn (Vayu's
+  Live / Estimate / Measured).
+- **Polly audio is actually played**: the API returned the MP3 URL and the UI
+  ignored it. **AI-in-a-cage panel** shows the source and every verifier check.
+- Rejected: SMS delivery today (DLT), Cedar (plain policy module is simpler and
+  tested), a single exact temperature (the band is the honest answer).

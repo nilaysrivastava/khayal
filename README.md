@@ -1,247 +1,246 @@
-# Khayal
+# Khayal ख़याल
 
-**Door rehkar bhi, Amma ka khayal.**
-*Even from far away, care for Amma.*
+**Door rehkar bhi, Amma ka khayal.** *Even from far away, care for Amma.*
 
-Khayal is a winter twin of one room. A family member sets up an ageing
-parent's room once; every evening Khayal simulates tonight — sun, draughts,
-heater, temperature at the bed — and gives **one clear action** before the
-cold arrives. Amma hears it as a calm voice message in her language and
-replies with one tap. Most nights, Khayal says almost nothing. That is the point.
+**Will Amma's room be warm enough tonight?** Khayal is a winter twin of one
+room. A daughter in Bengaluru sets up her mother's Lucknow bedroom once. Every
+evening at 6pm Khayal simulates the night ahead (sun, draughts, heater,
+temperature at the bed) and picks **one action** before the cold arrives. On a
+red night Amma hears it as a calm Hindi voice message and replies with one tap.
+On most nights Khayal says nothing, and that is by design.
 
 | | |
 |---|---|
-| **Code** | https://github.com/nilaysrivastava/khayal |
-| **Demo video** | _TODO: record tonight (under 3 minutes)_ |
-| **Live site** | http://khayalstack-sitebucket397a1860-wk96yeidnkzj.s3-website-ap-southeast-2.amazonaws.com (S3 website hosting, Sydney — see Honesty #8) |
-| **Live API** | https://ekayw9aiuj.execute-api.ap-southeast-2.amazonaws.com (`GET /health`, `POST /simulate` public demo; `/me/*` behind Cognito JWT authorizer) |
-| **Public demo** | Live site `/#/demo` — no sign-in, SIMULATED banner, 60-second judge guide. Landing `/#/`, method `/#/method`, sign up `/#/signup`, your console `/#/app` (hash routing, refresh-safe on S3 website hosting) |
-| **Built for** | WeMakeDevs Winter Hacks (Bharat Builds Tour), 17–20 Dec 2026, winter/festive theme, on AWS |
+| **Demo video** | _TODO: YouTube link (under 3 min, opens signed-out)_ |
+| **App (HTTPS)** | https://ekayw9aiuj.execute-api.ap-southeast-2.amazonaws.com/ — served by API Gateway + Lambda, see [why](#honesty) |
+| **Public demo** | [`/#/demo`](https://ekayw9aiuj.execute-api.ap-southeast-2.amazonaws.com/#/demo): no sign-in, real recorded night, labelled |
+| **Amma's phone (demo)** | [`/#/amma/demo`](https://ekayw9aiuj.execute-api.ap-southeast-2.amazonaws.com/#/amma/demo) |
+| **API** | `GET /health`, `POST /simulate` (public); `/me/*` behind a Cognito JWT authorizer; `/amma/{token}` (token-scoped) |
+| **Code** | https://github.com/nilaysrivastava/khayal · 90+ tests · `npm run smoke` |
+| **Built for** | WeMakeDevs Winter Hacks (Bharat Builds Tour), 17–20 Dec 2026, on AWS (Sydney, ap-southeast-2) |
+
+![Khayal landing: the plain question, and the verdict for a real recorded night](docs/images/landing.jpg)
+
+## Judge this in 60 seconds
+
+1. Open **`/#/demo`**. The verdict is above the fold: **RED, 12.2°C at the bed,
+   one fix: seal the window gap, ₹150, +1.2°C**. The night is real:
+   **Lucknow, 19 Dec 2025, exactly one year ago tonight**, hourly temperatures
+   from the Open-Meteo historical archive. The room is a labelled simulation.
+2. Press **Dry-run** to see the dashed line re-simulated with the fix. Open
+   **"Why not the others?"** for the warmth-per-rupee ranking.
+3. In *Amma hears it*, press **Open Amma's phone (demo)**. A phone-sized window
+   opens with one message, a **Suniye** button and three big buttons. Tap
+   **Thand lag rahi hai**: the family timeline in the first window updates.
+4. Open **"AI in a cage"**. Rules and physics chose the fix. The model may only
+   word it, and a verifier rejects any invented number, price or second action.
+5. Flip **Live tonight** to switch to the real Open-Meteo forecast for the
+   room's city. The 7-night strip is the real recorded week. Only some nights
+   are red, and Khayal only speaks on those.
+
+![The demo: verdict above the fold, provenance badges, one decision](docs/images/demo-tonight.jpg)
 
 ## Why
 
-Every winter, adult children in another city worry about the same quiet
-thing: *is Amma's room warm enough tonight?* A weather app gives the city's
-temperature. Nobody tells you the temperature at her bed, in her room, with
-her draughty north window — or the one ₹150 thing that would fix tonight.
+A city forecast says 9°C outside. It does not tell you it will be 12°C at
+Amma's bed, beside a draughty north window, or that ₹150 of foam tape fixes
+most of it.
 
-Khayal is built for somebody who is not the user. The daughter operates it;
-Amma benefits and never touches an app. No camera, no location tracking:
-family sees room warmth, not Amma's life.
+- **18°C** is WHO's healthy-home guideline for the cold season, and WHO adds that
+  older people may need a warmer home
+  ([WHO Housing & Health Guidelines, 2018](https://www.ncbi.nlm.nih.gov/books/NBK535294/)).
+  Khayal plans against 16°C and 13°C at the bed.
+- **About 800 deaths a year** in India are recorded as "exposure to cold" (NCRB,
+  2013–2022 average), which researchers consider an undercount
+  ([The Wire](https://thewire.in/environment/over-800-died-every-year-average-exposure-to-the-cold)).
+- **Mild cold does more harm than cold waves.** Most temperature-linked deaths in
+  India come from moderate cold, not extremes
+  ([Mongabay India, on a Lancet Planetary Health study](https://india.mongabay.com/2019/02/mildly-cold-weather-more-devastating-than-extreme-temperatures-finds-study/)).
+  An 11–13°C night falls below every cold-wave alert.
 
-## Before / during / after
+Khayal is built for someone who is not its user: the daughter operates it and
+Amma benefits. It uses no camera and no location tracking. The family sees how
+warm the room is, not what Amma does all day.
 
-**Evening (before).** At 6pm Khayal runs an ensemble of simulated nights for
-that one room — weather error and room uncertainty included — and picks one
-action that helps in at least 80% of scenarios, ranked by warmth per rupee.
-Family sees green/amber/red and the curve with its uncertainty band.
+## One night, three moments
 
-**Night (during).** Amma hears one voice message (Amazon Polly, Kajal,
-Hindi) and taps *kar diya / nahi ho paya / thand lag rahi hai*. Escalation —
-Amma first, then family, then backup — runs only when a deterministic
-guardrail says so. One decision a night maximum; quiet unless red.
+**Evening (before).** At 18:00 IST EventBridge runs every stored room. The
+Lambda fetches tonight's Open-Meteo forecast for the room's city, simulates 120
+versions of the night (with weather error and room uncertainty), and picks at
+most one allowlisted fix. The fix must help in at least 80% of those paired
+nights and is ranked by warmth per rupee. A green night is silent. On an amber
+night the tip waits in the family app. On a red night the family approves the
+fix first.
 
-**Morning (after).** One tap — *theek tha / thand lagi / zyada garam* — and
-Khayal calibrates that room's model against how the night actually felt.
-Har raat, ye apni galti se seekhta hai. (Every night, it learns from its mistake.)
+**Night (during).** Amma opens the one link the family sent her once. She needs
+no account, password or app. She sees one message, hears it in Amazon Polly's
+Hindi voice (Kajal), and taps *kar diya*, *nahi ho paya* or *thand lag rahi
+hai*. Her tap is recorded and the family app shows it. *Thand lag rahi hai*
+flags the family. *Kar diya* means nobody is woken.
+
+![Amma's phone: one message, one voice button, three big replies](docs/images/amma-phone.jpg)
+
+**Morning (after).** One tap (*theek tha / thand lagi / zyada garam*), or better,
+a ₹200 thermometer reading at the bed (**MEASURED**), calibrates that room's
+heat-loss factor. Each step is bounded, so one odd night cannot wreck the
+model. *Har raat, ye apni galti se seekhta hai.* (Every night, it learns from its mistake.)
+
+## The rules it holds (each one is code with a test)
+
+| Rule | Where | Test |
+|---|---|---|
+| **Code decides, AI only words.** Physics and an allowlist choose the fix. Bedrock may reword it, and a verifier rejects any temperature or ₹ amount the tools did not produce, a different or second action, or banned advice. If a check fails, the template goes out and is labelled. | `backend/src/agent.ts` | `backend/tests/trust.test.ts` (lying drafts) |
+| **Never silent about provenance.** Every number is RECORDED, LIVE, SIMULATED or MEASURED, and every message is labelled Bedrock, template or mock. | UI badges, API `message.source` | `backend/tests/backend.test.ts` |
+| **Withhold below evidence.** If the forecast is more than 12 h old, the night is incomplete, or the ensemble spread is above 6°C, Khayal gives no advice and says why. | `engine/src/policy.ts` `checkEvidence` | `engine/tests/engine.test.ts` |
+| **Quiet unless red.** Green: silent. Amber: shown in the app only. Red: family first. | `planContact` | engine tests |
+| **Consent before side effects.** Without Amma's opt-in her link shows nothing and she is never messaged. | `planContact`, `ammaView` | engine and trust tests |
+| **Khayal Contract.** After the family approves the same fix twice, Amma hears it directly and nobody is woken. | `planContact` | engine tests |
+| **Never dangerous advice.** No angithi, no gas heater in a closed room, no heater left on all night. | `engine/src/guardrail.ts` | engine tests |
+| **A changed input is never a stale answer.** Run keys include a hash of every input that changes the result. | `backend/src/handler.ts` | `trust.test.ts`, deploy smoke |
+| **Isolation is server-side.** The user id comes only from the JWT `sub`, and every item is keyed `USER#<sub>`. | `backend/src/user-data.ts` | `backend/tests/auth.test.ts` |
+
+![AI in a cage: who wrote the message and every check it passed](docs/images/ai-cage.jpg)
 
 ## How it works
 
 ```mermaid
 flowchart LR
-  FAM["Family web app<br/>(S3 website, Sydney)"] --> API["API Gateway<br/>HTTP API"]
-  API --> SIM["Lambda<br/>Night Watch tools"]
-  SIM --> ENG["Pure thermal engine<br/>ensemble + ranking"]
-  SIM --> BR["Bedrock Nova Lite<br/>Sydney in-Region, wording only"]
-  SIM --> VER["Verifier<br/>numbers + banned advice"]
-  VER --> POLLY["Polly Kajal hi-IN<br/>Amma's voice message"]
-  SIM --> DDB[("DynamoDB<br/>facts, consent, runs, audit")]
-  EB["EventBridge<br/>18:00 + 08:00 IST"] --> SIM
-  SIM --> SFN["Step Functions<br/>escalation, wait-for-ack"]
-  SFN --> SNS["SNS family alerts"]
+  FAM["Family web app<br/>(HTTPS via API Gateway)"] --> API["API Gateway<br/>HTTP API"]
+  AMMA["Amma's link<br/>(no login)"] --> API
+  EB["EventBridge<br/>18:00 IST"] --> SIM
+  API --> SIM["Lambda<br/>Night Watch"]
+  API --> SITE["Lambda<br/>site (HTTPS app)"]
+  SITE --> S3S[("S3 site bucket")]
+  SIM --> OM["Open-Meteo<br/>forecast, server-side"]
+  SIM --> ENG["Pure thermal engine<br/>ensemble · ranking · policy"]
+  SIM --> BR["Bedrock Nova Lite<br/>wording only"]
+  BR --> VER["Verifier<br/>numbers · ₹ · action · banned"]
+  VER --> POLLY["Polly Kajal hi-IN<br/>Amma's voice"]
+  SIM --> DDB[("DynamoDB<br/>rooms · runs · replies · consent")]
+  API --> COG["Cognito<br/>JWT authorizer"]
 ```
 
-The engine (`engine/`) is pure TypeScript with zero cloud imports: a
-lumped-capacitance room model, solar gain by window direction, draught loss,
-bed-zone gradient, Monte Carlo ensemble with uncertainty band, intervention
-ranking by warmth-per-rupee with paired-ensemble robustness, morning-feedback
-calibration, and a deterministic guardrail (allowlist + banned advice).
-Golden-value tests lock its behaviour.
-
-Agents: the **Night Watch** agent calls deterministic tools
-(`get_weather → simulate_night → rank_interventions → explain_decision`).
-The LLM only words the explanation; a verifier checks every number in it
-against tool outputs and rejects banned advice, falling back to a labelled
-template. Policy lives in code, never in the model.
+The engine (`engine/`) is pure TypeScript with no cloud imports. It contains
+the room heat model, sun gain by window direction, draught loss, the
+bed-to-room temperature gap, a seeded ensemble of 120 nights, intervention
+ranking, the contact policy, evidence thresholds, calibration, and the
+Open-Meteo mapping that the browser and the Lambda share. Golden-value tests
+lock its behaviour on the recorded night.
 
 ### AWS services and the job each one does
 
 | Service | Job |
 |---|---|
-| S3 website hosting (Sydney) | Hosts the family web app + public demo (CloudFront denied on this new project — account verification; see Honesty) |
-| API Gateway (HTTP API) | Front door for the simulate endpoint |
-| Lambda | Simulation API + Night Watch agent tools |
-| Bedrock (Nova Lite, `amazon.nova-lite-v1:0`, Sydney in-Region) | Words the decision behind the verifier. Wired and IAM-scoped, but invocation is currently blocked at account level (`NOT_AUTHORIZED` / "Operation not allowed" on this brand-new project) — labelled template fallback carries the message until access is granted |
-| Polly (Kajal, neural, hi-IN, Sydney) | Amma's voice message — **live and verified**: smoke runs produced real Kajal MP3s in the voice bucket with presigned URLs |
-| DynamoDB | Room facts, consent, idempotent nightly runs, calibration, audit log |
-| Step Functions | Escalation chain: Amma → family → backup, wait-for-ack, failsafe |
-| EventBridge | Nightly 18:00 IST simulation, 08:00 IST morning check-in |
-| SNS / S3 | Family alerts / voice files (30-day expiry) |
-| CDK | Whole stack as code (`infra/`), **deployed 18 Dec 2026 to ap-southeast-2** (KhayalStack) |
+| **API Gateway (HTTP API)** | One HTTPS front door: the app, the public demo API, `/me/*` behind the Cognito JWT authorizer, and Amma's token-scoped routes. Throttled at 10 rps (burst 20) to protect the Bedrock/Polly budget |
+| **Lambda** (Node 22) | `SimulateFn`: the Night Watch agent, `/me` API, Amma's page and the nightly run. `SiteFn`: serves the built app over HTTPS |
+| **EventBridge** | 18:00 IST nightly run over every stored room, idempotent per room per night |
+| **Amazon Bedrock** (Nova Lite, Sydney in-Region) | Words the decision only, behind the verifier |
+| **Amazon Polly** (Kajal, neural, hi-IN) | Amma's voice message, generated only on nights she will hear it |
+| **DynamoDB** (single table, on-demand, PITR) | Rooms, runs, morning check-ins, contract and consent, Amma's links and replies, all keyed `USER#<sub>` |
+| **Cognito** | Family sign-up and sign-in (in-page SRP), JWT for `/me/*`, account deletion |
+| **S3** | Built app (site bucket); voice files (private, 30-day expiry, 12 h presigned URLs) |
+| **Step Functions, SNS** | Escalation chain and family topic are deployed but not yet triggered (see Known limits) |
+| **CDK** | The whole stack as code (`infra/`), deployed to ap-southeast-2 |
+
+### Decisions (and what we rejected)
+
+- **Recorded night instead of an invented one.** The demo replays a real past
+  night (Vayu's recorded-days pattern), so the RED story is reproducible and
+  every temperature is real. Rejected: a made-up fixture, which was our first
+  version.
+- **HTTPS via API Gateway + Lambda.** CloudFront was denied on this brand-new
+  AWS project. Rejected: keeping the plain-HTTP S3 website as the main URL,
+  because browsers mark it "Not secure" and block clipboard and share.
+- **A link for Amma, not an app.** Rejected: SMS, which needs DLT registration
+  for Indian numbers, and an app install, which Amma would not do. A revocable
+  128-bit token works on any phone today.
+- **Deterministic contact policy in code.** Rejected: letting the model decide
+  whom to wake. Cedar was considered; the plain TypeScript policy is simpler and
+  fully tested.
+- **Ensemble band over a single number.** A single exact temperature for a room
+  nobody has measured would claim more than we know.
+- **Cost:** under $1/month at demo scale. Polly runs about $0.003 per red
+  night; Bedrock costs less than $0.001 per message.
+
+Full log: [`docs/decisions/2026-12-18-khayal-mvp.md`](docs/decisions/2026-12-18-khayal-mvp.md).
+
+## What is live, what is demo, what is next
+
+| Live on AWS (Sydney) | Demo here, labelled | Next in production |
+|---|---|---|
+| HTTPS app; Cognito accounts; per-family rooms, history and contract in DynamoDB | RECORDED night and week (Lucknow, 19–25 Dec 2025); SIMULATED room | WhatsApp/SMS delivery to Amma (DLT registration) |
+| Nightly 18:00 IST run over stored rooms with server-side Open-Meteo weather | Seeded history marked "simulated seed" | Step Functions escalation triggered by Amma's reply or silence |
+| Amma's link with Polly Kajal Hindi voice and one-tap replies | Amma's demo phone, in the same browser, sends nothing | Validation against instrumented rooms, then a consenting-family pilot |
+| Verifier and labelled template for every message | Bedrock blocked at account level, so the template is used | CloudFront and Bedrock once the project is verified |
+
+## Honesty
+
+1. **Estimate hai, thermometer nahi.** Khayal estimates the bed-zone temperature
+   from a thermal model and a forecast. It does not measure the room, unless
+   you add a thermometer reading, which is labelled MEASURED.
+2. **The shaded band is the answer.** The line is just its middle.
+3. **13°C and 16°C are planning thresholds** below WHO's 18°C guideline. They
+   are not medical advice, a diagnosis, or a guarantee of safety.
+4. **The demo night is real; the demo room is not.** The night is
+   RECORDED (Open-Meteo historical archive, Lucknow, 19 Dec 2025) and the room
+   is SIMULATED. If live weather fails, the app falls back to the recorded night
+   and says so on screen.
+5. **Bedrock is blocked at account level** on this brand-new project
+   (`NOT_AUTHORIZED`). The real Converse client and verifier are wired and
+   tested with fake drafts. Until access is granted, every message is the
+   labelled template.
+6. **HTTPS comes from API Gateway, not CloudFront.** CloudFront creation was
+   denied ("account must be verified"). The S3 website URL remains as a
+   plain-HTTP mirror: http://khayalstack-sitebucket397a1860-wk96yeidnkzj.s3-website-ap-southeast-2.amazonaws.com
+7. **No impact claims.** We do not claim any prevented illness or measured impact. Yet.
+
+## Known limits
+
+- Amma has to open her link. Delivery to her phone (WhatsApp or SMS) is next and
+  needs DLT registration for Indian numbers.
+- When Amma taps *thand lag rahi hai*, the family sees it in the app (the app
+  polls every 20 s). The Step Functions escalation and SNS topic are deployed
+  but no route starts them yet.
+- The nightly run lists rooms with a DynamoDB Scan. That is fine at pilot
+  scale; a GSI is the next step.
+- Thermal parameters are typical values from the literature, calibrated per room
+  from morning feedback. They are not yet validated against instrumented rooms.
+- Live weather covers 25 north- and central-Indian cities (city-centre
+  coordinates). Khayal refuses a city it has no coordinates for instead of
+  guessing.
+- One room per parent by design. Whole-house modelling is out of scope.
 
 ## Run it locally (no AWS credentials needed)
 
 ```bash
-npm install
-npm test          # engine golden + backend/agent + weather-mapping tests (63 tests)
-npm run dev       # family view; simulated demo night by default, "Live tonight" for real weather
-npm run smoke     # tests + typecheck + production build
+npm install && (cd backend && npm install)
+npm test          # engine, backend, trust, site, weather tests
+npm run dev       # landing, /#/demo, /#/amma/demo; local engine, no API needed
+npm run smoke     # tests + production build
 ```
 
-## Accounts, isolation, saved state (WristHeat-style)
-
-Real sign-up/login with **Amazon Cognito** (user pool `khayal-users`,
-Sydney): email + password, email verification code, forgot-password,
-in-page SRP auth (`amazon-cognito-identity-js`, no hosted-UI redirect —
-works from the S3 site origin). The public demo needs no account and is
-labelled SIMULATED; signed-in users get their own console at `/#/app`.
-
-Isolation is enforced server-side, never by the client: API Gateway's JWT
-authorizer validates the Cognito ID token on every `/me/*` route, the
-Lambda derives `userId` only from the token's `sub` claim, and every
-DynamoDB item is keyed `pk=USER#<sub>` (profile, rooms, history, runs).
-A client-supplied userId is rejected. Verified live 18 Dec 2026: two test
-users, user B saw zero of user A's rooms/history and could not delete A's
-room; unauthenticated `/me` returns 401; test users were deleted after.
-
-Saved per user: profile + language, multiple rooms, tonight decisions,
-morning-check-in history + calibration, Khayal Contract approvals, family
-circle. Settings offers JSON export and account deletion (data + Cognito
-user). Frontend build needs `VITE_API_BASE`, `VITE_COGNITO_USER_POOL_ID`,
-`VITE_COGNITO_CLIENT_ID`, `VITE_AWS_REGION=ap-southeast-2` (see
-`frontend/.env.example`); `scripts/deploy-frontend.sh` publishes to S3.
-
-## Live weather (and why the demo night is the default)
-
-The family view has two weather modes, switched by a toggle at the top:
-
-- **Demo night (simulated) — the default.** A fixed Lucknow December-night
-  fixture. This is deliberate: judges and the demo video need the same RED
-  night and the same one fix every time, whatever the real weather does.
-- **Live tonight.** Fetches tonight's real hourly forecast from
-  [Open-Meteo](https://open-meteo.com) (no API key) for Lucknow
-  (26.85, 80.95), cuts out the 18:00 → 08:00 window in Asia/Kolkata time,
-  and re-runs the same engine on it. The UI shows the source, coordinates,
-  window and fetch time. The room profile is still the simulated demo room —
-  only the weather becomes real.
-
-If the live fetch fails for any reason (offline, HTTP error, malformed
-data), Khayal falls back to the simulated demo night **and says so on
-screen**, with the reason and a retry button. No silent fallback, ever.
-The fetch/mapping code lives in `frontend/src/weather.ts`; the engine stays
-pure and network-free. Mapping is unit-tested against a canned Open-Meteo
-response (`frontend/tests/weather.test.ts`) — tests never touch the network.
-
-## Platform features (18 Dec upgrade)
-
-- **7-night outlook**: per-night green/amber/red chips + min bed temp
-  (live Open-Meteo in live mode; labelled simulated extension in demo mode).
-- **Room profiler**: guided 5-step setup (size, window, draught, heater,
-  bedding), persisted on-device, demo-room reset.
-- **What-if sandbox**: sliders for outside temp, draught, heater hours with
-  live re-simulation, labelled as not changing tonight.
-- **History & calibration log**: morning check-ins persisted, predicted-vs-felt
-  accuracy; seeded past nights labelled simulated.
-- **Khayal Contract**: consent copy, Amma opt-in, approvals counter —
-  after family approves the same fix twice, Khayal may ask to remind Amma
-  directly without waking family.
-- **Family circle escalation**: Amma → family → backup timeline with
-  quiet-hours rule, reacting to Amma's reply.
-- **Hindi/Hinglish ↔ English toggle**, **share-tonight card** (Web Share /
-  clipboard), toasts, skeletons, labelled error states.
-- UI: Framer Motion (`motion`) + Lucide icons, 21st.dev-style components
-  implemented in-code, Senior-Care design system (Accessible & Ethical +
-  Soft UI Evolution, large type/touch, reduced-motion respected).
-- The deployed site calls the live Lambda (`VITE_API_URL` baked at build)
-  and badges the engine source; any API failure falls back to the local
-  engine with the reason shown.
-
-## Winner-pattern alignment (18 Dec)
-
-Studied WristHeat, JunkSnap, The Vayu Project, Suraksha and Beacon Night
-Shift frontends/write-ups and aligned Khayal's framing (patterns only, no
-copied code/assets/text): plain question as hero claim, "Needs action
-tonight" verdict above the fold, public no-sign-in demo with a 60-second
-judge path (Tonight → Amma hears it → Morning learns → Live vs demo →
-Method), provenance/freshness labels beside numbers, and an explicit
-live-now / demo-here / next-in-production section in the app. Winners do
-not call themselves prototypes; they claim a deployed product and earn it
-with method, limits, blockers and test evidence — Khayal now does the same.
-
-## Honesty
-
-1. **Estimate hai, thermometer nahi.** Khayal estimates tonight's bed-zone
-   temperature from a thermal model and a forecast. It does not measure the room.
-2. The shaded band is the honest answer. Anyone showing you a single exact
-   number for a room they have never measured is guessing with confidence.
-3. 13°C / 16°C are planning thresholds for an older person's bedroom, not
-   medical advice, diagnosis, or a guarantee of safety.
-4. The demo **room** is SIMULATED in both modes and labelled so in the UI.
-   The default night is a simulated fixture (reproducible demo); "Live
-   tonight" uses the real Open-Meteo hourly forecast for Lucknow, with
-   source, window and fetch time displayed. If live weather cannot be
-   fetched, the UI falls back to the simulated night and says so — the
-   fallback is never silent.
-5. Khayal only recommends from a fixed allowlist. It will never suggest an
-   angithi, a gas heater in a sealed room, or a heater unattended all night.
-   That policy is deterministic code with tests, not the model's discretion.
-6. If Bedrock is unavailable, messages come from a template and say so.
-   No silent fallback.
-7. We do not claim any prevented illness or measured impact. Yet.
-8. The live site is S3 website hosting over HTTP in Sydney. CloudFront
-   (HTTPS) was attempted first and denied — "Your account must be
-   verified before you can add new CloudFront resources" — on this
-   brand-new project. We kept the honest URL rather than fake HTTPS.
-
-## Known limits
-
-- Deployed to Sydney (ap-southeast-2, the project's selected Region) on
-  18 Dec 2026: Lambda + HTTP API + DynamoDB + S3 (site + voice) +
-  EventBridge + Step Functions + SNS, all CDK. Deploy smoke passes
-  (`scripts/deploy-smoke.sh`): health, RED decision, seal-window-gap,
-  DynamoDB persistence, live Polly Kajal voice.
-- Bedrock invocation is blocked at account level on this brand-new
-  project (`authorizationStatus: NOT_AUTHORIZED`); the real Converse
-  client is wired and will take over automatically once access is
-  granted. Until then every message is the labelled template — by design,
-  never silent.
-- Accounts are live (Cognito, below), but scheduled 6pm runs still do not iterate stored user rooms yet — tonight's run happens when you open the app (or via the API). Wiring EventBridge to stored rooms is next.
-- No SNS SMS to Indian numbers (DLT/origination friction); in-app + voice
-  message carries the demo.
-- Amma replies by tap buttons; live Transcribe voice reply is a stretch goal.
-- One room per parent, by design. Whole-house modelling is out of scope.
-- Thermal parameters are literature-typical defaults, calibrated per room
-  from morning feedback — not yet validated against instrumented rooms.
-- Live weather is wired in the frontend only, for the demo room's city
-  (Lucknow coordinates). The room profile remains simulated, and the Lambda
-  handler still receives weather from its caller rather than fetching it
-  server-side; per-family city/coordinates are future work.
+Deploy (`infra/README.md`): `cdk deploy`, build with `VITE_API_BASE` and the
+Cognito ids, `scripts/deploy-frontend.sh`, then `scripts/deploy-smoke.sh <ApiUrl>`.
+The smoke script checks health, the RED decision, verifier output, stale-cache
+safety, the Amma route, and the HTTPS app shell and its headers.
 
 ## Repository
 
 ```
-engine/     pure thermal model, ensemble, ranking, guardrail, calibration + golden tests
-contracts/  JSON schema + labelled SIMULATED demo room fixture
-frontend/   Vite + React family view: animated room, ensemble chart, decision card,
-            live Open-Meteo weather toggle (src/weather.ts) + mapping tests
-backend/    Lambda simulate handler + Night Watch agent, verifier, template fallback
-infra/      CDK stack (ap-southeast-2, deployed) + deploy smoke-test notes
-docs/       dated decision log
-scripts/    smoke.sh — tests + typecheck + build
+engine/     pure model: thermal, ensemble, ranking, guardrail, contact policy, evidence, calibration, Open-Meteo mapping, cities
+contracts/  room schema + demo fixture (SIMULATED room, RECORDED night and week)
+frontend/   Vite + React: landing, demo console, Amma's page, accounts, settings
+backend/    Lambdas: Night Watch + verifier, /me API, Amma links and replies, nightly run, HTTPS site
+infra/      CDK stack (ap-southeast-2)
+docs/       decision log, write-up, video script, blog draft, screenshots
+scripts/    smoke, deploy-frontend, deploy-smoke
 ```
 
 ## AI tools used
 
-- **Muse (Bubu)** for research into previous winners' repos, design, and code.
+- **Muse (Bubu)**: research into previous winners' repos, design and code.
+- **Claude Code (Claude Opus)**: audit against past winners, the trust fixes
+  (verifier, stale-cache bug), recorded-night data, Amma's link, the nightly
+  run, HTTPS serving, tests and docs.
 - **Amazon Bedrock (Nova Lite)** at runtime, only to word the decision from
-  logged facts, behind a verifier with a labelled template fallback.
+  logged facts, behind the verifier with a labelled template fallback.

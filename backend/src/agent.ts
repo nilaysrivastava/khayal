@@ -1,5 +1,5 @@
 import {
-  checkAdviceText, decideTonight,
+  INTERVENTIONS, checkAdviceText, decideTonight,
   type Decision, type NightWeather, type RoomProfile,
 } from '../../engine/src/index.js';
 
@@ -12,11 +12,14 @@ import {
  */
 
 export interface LlmClient {
+  /** 'bedrock' for the real model; 'mock' for the local stand-in (labelled, never passed off as Bedrock). */
+  readonly kind?: 'bedrock' | 'mock';
   complete(prompt: string): Promise<string>;
 }
 
-/** Local mock: echoes a plausible explanation built from the prompt facts. */
+/** Local mock: echoes a plausible explanation built from the prompt facts. Labelled 'mock-llm'. */
 export class MockLlm implements LlmClient {
+  readonly kind = 'mock' as const;
   async complete(prompt: string): Promise<string> {
     const min = prompt.match(/minBedP50=([\d.]+)/)?.[1] ?? '?';
     const action = prompt.match(/action="([^"]+)"/)?.[1] ?? 'ek chhota sa kaam';
@@ -58,73 +61,139 @@ export const NIGHT_WATCH_TOOLS = [
   },
 ] as const;
 
+export interface VerifierCheck { name: string; passed: boolean; detail: string }
+
 export interface VerifiedMessage {
   text: string;
-  source: 'bedrock' | 'template-fallback';
+  /** Who produced the words that went out. Never silent: the UI shows this. */
+  source: 'bedrock' | 'mock-llm' | 'template-fallback';
   verified: boolean;
   problems: string[];
+  /** Every check the verifier ran on the model's draft (empty when no model was asked). */
+  checks: VerifierCheck[];
+  /** The model's rejected draft, kept for the audit panel when it failed verification. */
+  rejectedDraft?: string;
 }
 
-/** Verify an LLM explanation against the deterministic decision. */
-export function verifyExplanation(text: string, decision: Decision): string[] {
-  const problems: string[] = [];
+/**
+ * Words that identify each allowlisted action, in Hinglish and English.
+ * The model must name the chosen action and must not name another one.
+ */
+export const ACTION_KEYWORDS: Record<string, string[]> = {
+  'seal-window-gap': ['khidki', 'window'],
+  'move-bed-from-window': ['khiska', 'move the bed', 'bed away', 'bistar khidki se door'],
+  'door-draught-strip': ['darwaz', 'door'],
+  'thick-curtain': ['parda', 'curtain'],
+  'heater-timer-early-morning': ['timer'],
+  'extra-blanket-layer': ['kambal', 'blanket'],
+  'hot-water-bottle': ['bottle', 'botal'],
+};
+
+/** Numbers the model may use: only those the deterministic tools produced. */
+export function allowedFacts(decision: Decision): { temps: number[]; rupees: number[] } {
+  const { p10, p50, p90 } = decision.baseline.minBed;
+  const temps = [p10, p50, p90];
+  const rupees: number[] = [];
+  if (decision.chosen) {
+    temps.push(decision.chosen.improvementC, decision.chosen.newMinBedP50);
+    rupees.push(decision.chosen.oneTimeCostInr, decision.chosen.nightlyCostInr);
+  }
+  return { temps, rupees };
+}
+
+/**
+ * Verify an LLM explanation against the deterministic decision. Hard checks:
+ *  1. banned advice (angithi, gas heater in a sealed room, heater all night);
+ *  2. every °C number must be one the tools produced (±0.1);
+ *  3. every ₹ amount must be the chosen fix's cost;
+ *  4. it must name the chosen action and no other allowlisted action.
+ * Returns problems (empty = pass) and the full check list for the audit panel.
+ */
+export function verifyExplanationDetailed(text: string, decision: Decision): { problems: string[]; checks: VerifierCheck[] } {
+  const checks: VerifierCheck[] = [];
   const guard = checkAdviceText(text);
-  problems.push(...guard.violations);
-  const numbers = [...text.matchAll(/(-?\d+(?:\.\d+)?)\s*°C/g)].map((m) => parseFloat(m[1]));
-  const { p10, p90 } = decision.baseline.minBed;
-  for (const n of numbers) {
-    if (n < p10 - 1 || n > p90 + 2.5) {
-      problems.push(`Claimed ${n}°C is outside the simulated range ${p10}-${p90}°C.`);
-    }
+  checks.push({ name: 'No banned advice', passed: guard.allowed,
+    detail: guard.allowed ? 'No angithi, sealed-room gas heater or all-night heater advice.' : guard.violations.join(' ') });
+
+  const { temps, rupees } = allowedFacts(decision);
+  const numbers = [...text.matchAll(/(-?\d+(?:\.\d+)?)\s*(?:°\s*C|degree|डिग्री)/gi)].map((m) => parseFloat(m[1]));
+  const strayTemps = numbers.filter((n) => !temps.some((f) => Math.abs(f - n) <= 0.1));
+  checks.push({ name: 'Every temperature comes from the simulation', passed: strayTemps.length === 0,
+    detail: strayTemps.length === 0
+      ? `Used ${numbers.length ? numbers.map((n) => `${n}°C`).join(', ') : 'no temperatures'}; allowed: ${temps.join(', ')}.`
+      : `Invented ${strayTemps.map((n) => `${n}°C`).join(', ')} — not in the tool outputs (${temps.join(', ')}).` });
+
+  const amounts = [...text.matchAll(/(?:₹|rs\.?\s?|rupay?e?\s?)(\d+)/gi)].map((m) => parseFloat(m[1]));
+  const strayRupees = amounts.filter((n) => !rupees.includes(n));
+  checks.push({ name: 'Every rupee amount is the fix’s real cost', passed: strayRupees.length === 0,
+    detail: strayRupees.length === 0 ? `Amounts used: ${amounts.length ? amounts.map((n) => `₹${n}`).join(', ') : 'none'}.`
+      : `Invented ${strayRupees.map((n) => `₹${n}`).join(', ')}; allowed: ${rupees.map((n) => `₹${n}`).join(', ') || 'none'}.` });
+
+  const lower = text.toLowerCase();
+  if (decision.chosen) {
+    const own = ACTION_KEYWORDS[decision.chosen.id] ?? [];
+    const named = own.some((k) => lower.includes(k));
+    checks.push({ name: 'Names the one chosen action', passed: named,
+      detail: named ? `Mentions "${decision.chosen.titleEn}".` : `Does not mention "${decision.chosen.titleEn}".` });
+    const others = INTERVENTIONS.filter((i) => i.id !== decision.chosen!.id
+      && (ACTION_KEYWORDS[i.id] ?? []).some((k) => lower.includes(k) && !own.includes(k)));
+    checks.push({ name: 'Suggests no second action', passed: others.length === 0,
+      detail: others.length === 0 ? 'One action only.' : `Also suggests: ${others.map((o) => o.titleEn).join(', ')}.` });
   }
-  if (decision.chosen && !text.toLowerCase().includes(decision.chosen.id.split('-')[0])) {
-    // Soft check only: Hindi wording may not contain the English keyword.
-    // The hard checks are numbers + banned advice above.
-  }
-  return problems;
+  const problems = checks.filter((c) => !c.passed).map((c) => `${c.name}: ${c.detail}`);
+  return { problems, checks };
+}
+
+/** Back-compat: problems only. */
+export function verifyExplanation(text: string, decision: Decision): string[] {
+  return verifyExplanationDetailed(text, decision).problems;
 }
 
 export function templateMessage(room: RoomProfile, decision: Decision): string {
+  if (decision.withheld?.length) {
+    return `${room.parentName}, aaj raat Khayal ke paas pakki jaankari nahi hai, isliye koi salah nahi. Thand lage to family ko batayein. — Khayal`;
+  }
   if (!decision.chosen) {
     return `${room.parentName}, aaj raat kamra theek rehna chahiye, bistar ke paas lagbhag ${decision.baseline.minBed.p50}°C. Aaram se soiye. — Khayal`;
   }
   return `${room.parentName}, aaj raat bistar ke paas lagbhag ${decision.baseline.minBed.p50}°C ho sakta hai. Bas ek kaam: ${decision.chosen.titleHi}. Isse lagbhag ${decision.chosen.improvementC}°C zyada garam rahega. — Khayal`;
 }
 
+export function buildPrompt(room: RoomProfile, decision: Decision): string {
+  const { temps, rupees } = allowedFacts(decision);
+  return [
+    `Word one calm Hinglish voice message (2 short sentences, under 40 words) for ${room.parentName}, an elderly parent.`,
+    `Facts from tools (use only these numbers): minBedP50=${decision.baseline.minBed.p50} action="${decision.chosen?.titleHi ?? 'koi kaam nahi'}" improvement=${decision.chosen?.improvementC ?? 0}`,
+    `Allowed temperatures: ${temps.join(', ')}. Allowed rupee amounts: ${rupees.join(', ') || 'none'}.`,
+    'Name exactly this one action and no other. No medical claims. No heater-all-night, angithi or gas-heater advice.',
+  ].join('\n');
+}
+
 export async function runNightWatch(
   room: RoomProfile,
   weather: NightWeather,
   llm: LlmClient | null,
+  opts: { now?: Date } = {},
 ): Promise<{ decision: Decision; message: VerifiedMessage }> {
-  const decision = decideTonight(room, weather);
-  if (!llm) {
-    return {
-      decision,
-      message: { text: templateMessage(room, decision), source: 'template-fallback', verified: true, problems: ['LLM unavailable; template used and labelled.'] },
-    };
-  }
-  const prompt = [
-    `Word one calm Hindi/Hinglish message for ${room.parentName}.`,
-    `Facts from tools (use only these numbers): minBedP50=${decision.baseline.minBed.p50} action="${decision.chosen?.titleHi ?? 'koi kaam nahi'}" improvement=${decision.chosen?.improvementC ?? 0}`,
-    'One action only. No medical claims. No heater-all-night or angithi advice.',
-  ].join('\n');
+  const decision = decideTonight(room, weather, opts);
+  const fallback = (problems: string[], checks: VerifierCheck[] = [], rejectedDraft?: string) => ({
+    decision,
+    message: {
+      text: templateMessage(room, decision), source: 'template-fallback' as const, verified: true,
+      problems, checks, ...(rejectedDraft ? { rejectedDraft } : {}),
+    },
+  });
+  // Nothing for the model to word when Khayal withholds or stays quiet.
+  if (decision.withheld?.length) return fallback(['Advice withheld (weak evidence); fixed wording used, no model call.']);
+  if (!llm) return fallback(['LLM unavailable; template used and labelled.']);
   try {
-    const text = await llm.complete(prompt);
-    const problems = verifyExplanation(text, decision);
+    const text = (await llm.complete(buildPrompt(room, decision))).trim();
+    const { problems, checks } = verifyExplanationDetailed(text, decision);
     if (problems.length === 0) {
-      return { decision, message: { text, source: 'bedrock', verified: true, problems: [] } };
+      return { decision, message: { text, source: llm.kind === 'mock' ? 'mock-llm' : 'bedrock', verified: true, problems: [], checks } };
     }
-    return {
-      decision,
-      message: { text: templateMessage(room, decision), source: 'template-fallback', verified: true, problems },
-    };
+    return fallback(problems, checks, text);
   } catch (err) {
-    return {
-      decision,
-      message: {
-        text: templateMessage(room, decision), source: 'template-fallback', verified: true,
-        problems: [`LLM error: ${err instanceof Error ? err.message : String(err)}; template used and labelled.`],
-      },
-    };
+    return fallback([`LLM error: ${err instanceof Error ? err.message : String(err)}; template used and labelled.`]);
   }
 }

@@ -27,6 +27,8 @@ export interface UserStore {
   /** All items for pk, optionally filtered by sort-key prefix. */
   query(pk: string, skPrefix?: string): Promise<UserItem[]>;
   delete(pk: string, sk: string): Promise<void>;
+  /** All stored rooms across users, for the scheduled nightly run. Optional: memory/Dynamo implement it. */
+  scanRooms?(): Promise<UserItem[]>;
 }
 
 /** In-memory store for tests / local runs (never used when TABLE_NAME set). */
@@ -42,6 +44,9 @@ export function createMemoryUserStore(): UserStore {
         .sort((a, b) => a.sk.localeCompare(b.sk));
     },
     async delete(pk, sk) { items.delete(key(pk, sk)); },
+    async scanRooms() {
+      return [...items.values()].filter((i) => i.pk.startsWith('USER#') && i.sk.startsWith('ROOM#'));
+    },
   };
 }
 
@@ -53,9 +58,18 @@ export const roomKey = (sub: string, roomId: string) => ({ pk: userPk(sub), sk: 
 export const historyKey = (sub: string, date: string, id: string) => ({
   pk: userPk(sub), sk: `HISTORY#${date}#${id}`,
 });
-export const runKeyFor = (sub: string, roomId: string, date: string) => ({
-  pk: userPk(sub), sk: `RUN#${roomId}#${date}`,
+export const runKeyFor = (sub: string, roomId: string, date: string, hash?: string) => ({
+  pk: userPk(sub), sk: `RUN#${roomId}#${date}${hash ? `#${hash}` : ''}`,
 });
+export const ammaLinkKey = (token: string) => ({ pk: `AMMA#${token}`, sk: 'LINK' });
+export const roomAmmaLinkKey = (sub: string, roomId: string) => ({ pk: userPk(sub), sk: `AMMALINK#${roomId}` });
+export const replyKey = (sub: string, roomId: string, date: string, at: string) => ({
+  pk: userPk(sub), sk: `REPLY#${roomId}#${date}#${at}`,
+});
+/** Amma-link tokens: 128-bit random, base64url. Unguessable; revocable by the family. */
+export const TOKEN_PATTERN = /^[A-Za-z0-9_-]{20,64}$/;
+export const AMMA_REPLIES = ['kar-diya', 'nahi-ho-paya', 'thand-lag-rahi-hai'] as const;
+export type AmmaReply = (typeof AMMA_REPLIES)[number];
 
 /** Room/history ids become sort-key segments: no '#', '/', whitespace. */
 export const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
@@ -207,6 +221,10 @@ export function validateHistoryEntry(entry: unknown): string[] {
   }
   if (typeof entry.simulated !== 'boolean') errors.push('entry.simulated must be a boolean');
   if (entry.id !== undefined && !isValidId(entry.id)) errors.push('entry.id invalid');
+  if (entry.measuredMinC !== undefined && (typeof entry.measuredMinC !== 'number'
+    || !Number.isFinite(entry.measuredMinC) || entry.measuredMinC < -5 || entry.measuredMinC > 35)) {
+    errors.push('entry.measuredMinC must be a number in [-5, 35] (a bedroom thermometer reading)');
+  }
   if (entry.note !== undefined && (typeof entry.note !== 'string' || entry.note.length > 500)) {
     errors.push('entry.note must be a string (<=500 chars)');
   }

@@ -23,28 +23,177 @@
     "simulated": true,
     "topFloor": true,
     "windowAreaM2": 1.8,
-    "windowDirection": "N"
+    "windowDirection": "N",
+    "latitude": 26.85,
+    "longitude": 80.95
   },
   "weather": {
-    "fetchedAt": "2026-12-18T18:00:00+05:30",
+    "source": "RECORDED night: Lucknow, 19 Dec 2025 18:00 -> 20 Dec 08:00 IST (Open-Meteo historical archive, temperature_2m at 26.85, 80.95)",
+    "fetchedAt": "2025-12-19T18:00:00+05:30",
+    "recorded": true,
+    "simulated": false,
     "hourlyOutdoorC": [
       15.5,
-      14.5,
-      13.5,
-      12.5,
-      11.5,
-      11.0,
-      10.5,
+      14.4,
+      13.3,
+      12.2,
+      11.6,
       10.0,
+      9.4,
+      9.1,
+      9.6,
       9.5,
-      9.0,
-      8.5,
-      8.5,
-      9.0,
-      10.0,
-      11.5
-    ],
-    "simulated": true,
-    "source": "SIMULATED Lucknow December night (demo fixture; production uses Open-Meteo hourly forecast)"
+      9.6,
+      9.4,
+      9.6,
+      9.7,
+      10.7
+    ]
+  },
+  "recordedWeek": {
+    "source": "RECORDED week: Lucknow, 19-25 Dec 2025 (Open-Meteo historical archive). Real past nights replayed, labelled RECORDED.",
+    "archiveUrl": "https://archive-api.open-meteo.com/v1/archive?latitude=26.85&longitude=80.95&start_date=2025-12-19&end_date=2025-12-26&hourly=temperature_2m&timezone=Asia%2FKolkata",
+    "nights": [
+      {
+        "date": "2025-12-19",
+        "hourlyOutdoorC": [
+          15.5,
+          14.4,
+          13.3,
+          12.2,
+          11.6,
+          10.0,
+          9.4,
+          9.1,
+          9.6,
+          9.5,
+          9.6,
+          9.4,
+          9.6,
+          9.7,
+          10.7
+        ]
+      },
+      {
+        "date": "2025-12-20",
+        "hourlyOutdoorC": [
+          15.9,
+          15.3,
+          14.9,
+          14.3,
+          13.5,
+          12.6,
+          12.2,
+          11.6,
+          11.3,
+          10.6,
+          10.1,
+          9.6,
+          9.4,
+          9.7,
+          10.6
+        ]
+      },
+      {
+        "date": "2025-12-21",
+        "hourlyOutdoorC": [
+          15.0,
+          14.3,
+          13.9,
+          13.3,
+          12.8,
+          12.1,
+          11.7,
+          11.3,
+          10.9,
+          10.6,
+          10.3,
+          10.0,
+          9.8,
+          9.7,
+          11.6
+        ]
+      },
+      {
+        "date": "2025-12-22",
+        "hourlyOutdoorC": [
+          16.9,
+          16.1,
+          15.3,
+          14.3,
+          13.7,
+          13.2,
+          12.7,
+          12.2,
+          11.8,
+          11.4,
+          10.6,
+          10.4,
+          10.2,
+          10.4,
+          11.7
+        ]
+      },
+      {
+        "date": "2025-12-23",
+        "hourlyOutdoorC": [
+          16.5,
+          15.8,
+          15.3,
+          15.0,
+          14.6,
+          13.9,
+          13.7,
+          13.5,
+          13.3,
+          13.0,
+          12.8,
+          12.4,
+          12.4,
+          12.3,
+          13.8
+        ]
+      },
+      {
+        "date": "2025-12-24",
+        "hourlyOutdoorC": [
+          16.7,
+          16.2,
+          15.2,
+          14.0,
+          13.2,
+          13.1,
+          12.2,
+          12.1,
+          11.2,
+          10.3,
+          9.6,
+          9.4,
+          9.2,
+          9.5,
+          10.7
+        ]
+      },
+      {
+        "date": "2025-12-25",
+        "hourlyOutdoorC": [
+          16.4,
+          16.0,
+          15.3,
+          13.7,
+          12.5,
+          12.3,
+          12.1,
+          11.7,
+          11.3,
+          10.7,
+          10.2,
+          10.0,
+          10.1,
+          10.2,
+          11.4
+        ]
+      }
+    ]
   }
 }

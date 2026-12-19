@@ -33,3 +33,41 @@ export function calibrateFromFeedback(
     explanation,
   };
 }
+
+/**
+ * Calibrate from a real thermometer reading near the bed at dawn — the
+ * "Measured" path (Vayu labelled Live / Estimate / Measured). A ₹200 digital
+ * thermometer beats a feeling: the error moves the heat-loss factor in
+ * proportion, with a step that shrinks as evidence accumulates, bounded.
+ * Readings outside a plausible indoor range are refused, never guessed at.
+ */
+export function calibrateFromMeasurement(
+  room: RoomProfile,
+  measuredMinC: number,
+  predictedMinC: number,
+): { room: RoomProfile; explanation: string; errorC: number; accepted: boolean } {
+  if (!Number.isFinite(measuredMinC) || measuredMinC < -5 || measuredMinC > 35) {
+    return {
+      room, errorC: 0, accepted: false,
+      explanation: `A reading of ${measuredMinC}°C is not a plausible bedroom temperature; Khayal did not use it.`,
+    };
+  }
+  const errorC = Math.round((measuredMinC - predictedMinC) * 10) / 10;
+  const step = 1 / Math.sqrt(room.calibrationNights + 1);
+  // Colder than predicted -> the room loses heat faster -> raise the factor.
+  const change = Math.max(-0.15, Math.min(0.15, -errorC * 0.07 * step));
+  const factor = Math.min(1.5, Math.max(0.65, room.calibrationFactor * (1 + change)));
+  const explanation = Math.abs(errorC) < 0.3
+    ? `Measured ${measuredMinC}°C, predicted ${predictedMinC}°C — within 0.3°C. The model of this room holds.`
+    : errorC < 0
+      ? `Measured ${measuredMinC}°C, ${Math.abs(errorC)}°C colder than predicted. Khayal now assumes this room loses heat faster.`
+      : `Measured ${measuredMinC}°C, ${errorC}°C warmer than predicted. Khayal now assumes this room holds heat better.`;
+  return {
+    room: {
+      ...room,
+      calibrationFactor: Math.round(factor * 1000) / 1000,
+      calibrationNights: room.calibrationNights + 1,
+    },
+    explanation, errorC, accepted: true,
+  };
+}

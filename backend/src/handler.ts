@@ -1,4 +1,8 @@
-import { profileWarnings, type NightWeather, type RoomProfile } from '../../engine/src/index.js';
+import { createHash } from 'node:crypto';
+import {
+  buildOpenMeteoUrl, mapOpenMeteoToNightWeather, nightDateIST, planContact,
+  profileWarnings, type ContractInput, type NightWeather, type RoomProfile,
+} from '../../engine/src/index.js';
 import {
   AWS_REGION, BEDROCK_MODEL_ID, MockLlm, POLLY_VOICE, runNightWatch, type LlmClient,
 } from './agent.js';
@@ -9,6 +13,10 @@ import {
   subLogTag, userPk, validateHistoryEntry, validateProfilePatch,
   type HistoryEntry, type ProfilePatch, type UserItem, type UserStore,
 } from './user-data.js';
+import { ammaLinkKey, isValidId as validRoomId } from './user-data.js';
+import {
+  ammaReply, ammaView, createAmmaLink, revokeAmmaLink, scheduledEvening, type AmmaDeps,
+} from './amma.js';
 
 /**
  * Lambda handler (API Gateway HTTP API, ap-southeast-2):
@@ -25,6 +33,9 @@ import {
  *   POST /me/history      auth -> upsert {entry} morning feedback
  *   GET  /me/export       auth -> all of the user's data as JSON
  *   DELETE /me            auth -> delete all user items + Cognito user
+ *   POST|DELETE /me/rooms/{id}/amma-link  auth -> create / revoke Amma's link
+ *   GET  /amma/{token}    public, token-scoped -> tonight's message for Amma
+ *   POST /amma/{token}/reply  public, token-scoped -> Amma's one tap
  *
  * /me routes sit behind an API Gateway JWT authorizer (Cognito). The
  * user id is derived ONLY from JWT claims `sub`
@@ -77,6 +88,48 @@ export interface HandlerDeps {
   userStore?: UserStore | null;
   /** Cognito user deleter; default: AdminDeleteUser when USER_POOL_ID is set, else none. */
   deleteCognitoUser?: ((username: string) => Promise<void>) | null;
+  /** Live weather for a room's coordinates (scheduled runs, Amma's page). Default: Open-Meteo over fetch. */
+  fetchWeather?: (latitude: number, longitude: number, now: Date) => Promise<NightWeather>;
+  /** Clock, injectable for tests. */
+  now?: () => Date;
+}
+
+/** Server-side live weather: the same pure mapping the browser uses, fetched from Lambda. */
+async function defaultFetchWeather(latitude: number, longitude: number, now: Date): Promise<NightWeather> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const res = await fetch(buildOpenMeteoUrl(latitude, longitude), { signal: ctrl.signal });
+    if (!res.ok) throw new Error(`Open-Meteo returned HTTP ${res.status}`);
+    return mapOpenMeteoToNightWeather(await res.json(), now);
+  } finally { clearTimeout(timer); }
+}
+
+/** Stable hash of everything that changes the answer, so a cached run is never stale. */
+export function inputHash(...parts: unknown[]): string {
+  return createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 16);
+}
+
+function validateContractInput(raw: unknown): { contract: ContractInput } | { errors: string[] } {
+  if (raw === undefined) return { contract: { ammaOptedIn: false } };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { errors: ['contract must be an object'] };
+  const c = raw as Record<string, unknown>;
+  const errors: string[] = [];
+  if (c.ammaOptedIn !== undefined && typeof c.ammaOptedIn !== 'boolean') errors.push('contract.ammaOptedIn must be a boolean');
+  const by = c.approvalsByFix;
+  if (by !== undefined && (!by || typeof by !== 'object' || Array.isArray(by)
+    || Object.entries(by as Record<string, unknown>).some(([k, v]) => k.length > 64 || !Number.isInteger(v) || (v as number) < 0 || (v as number) > 10_000))) {
+    errors.push('contract.approvalsByFix must map fix ids to non-negative integers');
+  }
+  if (errors.length) return { errors };
+  return { contract: { ammaOptedIn: c.ammaOptedIn === true, approvalsByFix: by as Record<string, number> | undefined } };
+}
+
+/** Stored family contract (PUT /me/profile) -> engine ContractInput. */
+function contractFromProfile(profile: UserItem | null): ContractInput {
+  const c = (profile?.contract ?? {}) as Record<string, unknown>;
+  const by = c.approvalsByFix && typeof c.approvalsByFix === 'object' ? c.approvalsByFix as Record<string, number> : undefined;
+  return { ammaOptedIn: c.optedIn === true, approvalsByFix: by };
 }
 
 export function validateRoom(room: Partial<RoomProfile>): string[] {
@@ -94,6 +147,8 @@ export function validateRoom(room: Partial<RoomProfile>): string[] {
   range(room.windowAreaM2, 0, 12, 'windowAreaM2');
   range(room.initialIndoorC, -10, 45, 'initialIndoorC');
   range(room.heaterPowerW, 0, 5000, 'heaterPowerW');
+  if (room.latitude !== undefined) range(room.latitude, -90, 90, 'latitude');
+  if (room.longitude !== undefined) range(room.longitude, -180, 180, 'longitude');
   if (!['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].includes(room.windowDirection ?? '')) errors.push('windowDirection invalid');
   if (!['low', 'medium', 'high'].includes(room.draught ?? '')) errors.push('draught invalid');
   if (!['poor', 'medium', 'average', 'good'].includes(room.insulation ?? '')) errors.push('insulation invalid');
@@ -124,6 +179,15 @@ async function defaultVoice(text: string, runKey: string): Promise<VoiceResult> 
   return {
     audioUrl: null, source: 'fallback',
     problems: ['Polly not enabled in this environment (USE_POLLY/VOICE_BUCKET unset); labelled fallback (text message only).'],
+  };
+}
+
+async function ammaDeps(store: UserStore, llm: LlmClient | null, deps: HandlerDeps): Promise<AmmaDeps> {
+  return {
+    store, llm,
+    voice: deps.voice === null ? null : (deps.voice ?? defaultVoice),
+    fetchWeather: deps.fetchWeather ?? defaultFetchWeather,
+    now: deps.now ?? (() => new Date()),
   };
 }
 
@@ -167,7 +231,7 @@ function parseBody(event: LambdaEvent): ParseResult {
   }
 }
 
-interface SimulateInput { room: RoomProfile; weather: NightWeather; date: string }
+interface SimulateInput { room: RoomProfile; weather: NightWeather; date: string; contract: ContractInput }
 
 function validateSimulateInput(body: Record<string, unknown>): SimulateInput | LambdaResult {
   const room = body.room as RoomProfile | undefined;
@@ -176,8 +240,10 @@ function validateSimulateInput(body: Record<string, unknown>): SimulateInput | L
   if (!room || !weather) return json(400, { error: 'room and weather are required' });
   const errors = [...validateRoom(room), ...validateWeather(weather)];
   if (date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.push('date must be YYYY-MM-DD');
+  const contract = validateContractInput(body.contract);
+  if ('errors' in contract) errors.push(...contract.errors);
   if (errors.length) return json(422, { errors });
-  return { room, weather, date: date ?? new Date().toISOString().slice(0, 10) };
+  return { room, weather, date: date ?? nightDateIST(), contract: 'contract' in contract ? contract.contract : { ammaOptedIn: false } };
 }
 
 async function computeSimulation(
@@ -188,18 +254,21 @@ async function computeSimulation(
   persistence: string,
 ): Promise<Record<string, unknown>> {
   const { room, weather, date } = input;
-  const { decision, message } = await runNightWatch(room, weather, llm);
+  const { decision, message } = await runNightWatch(room, weather, llm, { now: deps.now?.() });
+  const contact = planContact(decision, input.contract);
   const voice = deps.voice === null
     ? { audioUrl: null, source: 'fallback' as const, problems: ['Voice disabled by caller; labelled fallback.'] }
     : await (deps.voice ?? defaultVoice)(message.text, voiceRunKey);
   return {
     runKey: `${room.id}#${date}`,
     simulated: Boolean(room.simulated || weather.simulated),
+    recorded: Boolean(weather.recorded),
     weatherSource: weather.source,
     weatherFetchedAt: weather.fetchedAt,
     warnings: profileWarnings(room),
     decision,
     message,
+    contact,
     voice,
     persistence,
   };
@@ -213,7 +282,9 @@ async function publicSimulate(
   if (!parsed.ok) return parsed.result;
   const input = validateSimulateInput(parsed.value);
   if ('statusCode' in input) return input;
-  const runKey = `${input.room.id}#${input.date}`;
+  // Keyed by every input that changes the answer: a tweaked room or a new
+  // forecast is a new run, never a stale replay of an older one.
+  const runKey = `${input.room.id}#${input.date}#${inputHash(input.room, input.weather, input.contract)}`;
   if (runs.has(runKey)) {
     return json(200, { ...runs.get(runKey), idempotentReplay: true });
   }
@@ -222,7 +293,7 @@ async function publicSimulate(
     try {
       const existing = await store.get(runKey);
       if (existing) {
-        runs.set(runKey, existing);
+        rememberRun(runKey, existing);
         return json(200, { ...existing, idempotentReplay: true });
       }
     } catch (err) {
@@ -244,8 +315,14 @@ async function publicSimulate(
       payload.persistence = 'memory (DynamoDB write failed; labelled)';
     }
   }
-  runs.set(runKey, payload);
+  rememberRun(runKey, payload);
   return json(200, payload);
+}
+
+/** Bounded in-memory replay cache (a warm Lambda must not grow without limit). */
+function rememberRun(key: string, payload: Record<string, unknown>): void {
+  runs.set(key, payload);
+  while (runs.size > 300) runs.delete(runs.keys().next().value as string);
 }
 
 /* ---------------- authenticated /me routes ---------------- */
@@ -273,6 +350,11 @@ async function meBundle(store: UserStore, sub: string): Promise<Record<string, u
     rooms: items.filter((i) => i.sk.startsWith('ROOM#')).map(roomFromItem),
     history: items.filter(isFeedbackHistoryItem).map(historyFromItem),
     runs: items.filter((i) => i.sk.startsWith('RUN#')).map(runSummary),
+    replies: items.filter((i) => i.sk.startsWith('REPLY#'))
+      .map((i) => ({ roomId: i.roomId, date: i.date, at: i.at, reply: i.reply, family: i.family }))
+      .sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 30),
+    ammaLinks: Object.fromEntries(items.filter((i) => i.sk.startsWith('AMMALINK#'))
+      .map((i) => [i.sk.slice('AMMALINK#'.length), i.token])),
   };
 }
 
@@ -287,7 +369,11 @@ async function authSimulate(
   if (!isValidId(input.room.id)) {
     return json(422, { errors: ['room.id must match [A-Za-z0-9][A-Za-z0-9._-]* (<=128 chars)'] });
   }
-  const key = runKeyFor(sub, input.room.id, input.date);
+  // Contract comes from the stored profile, never from the client.
+  const profile = await store.get(userPk(sub), 'PROFILE');
+  input.contract = contractFromProfile(profile);
+  const hash = inputHash(input.room, input.weather, input.contract);
+  const key = runKeyFor(sub, input.room.id, input.date, hash);
   const existing = await store.get(key.pk, key.sk);
   if (existing?.payload) {
     return json(200, { ...(existing.payload as Record<string, unknown>), idempotentReplay: true });
@@ -297,7 +383,7 @@ async function authSimulate(
   );
   const now = new Date().toISOString();
   await store.put({
-    ...key, roomId: input.room.id, date: input.date, payload, createdAt: now,
+    ...key, roomId: input.room.id, date: input.date, payload, createdAt: now, origin: 'app',
   });
   // Run-history entry (kind:'run', no morning feedback yet). GET /me
   // `history` returns feedback entries only; this surfaces via `runs`
@@ -355,7 +441,13 @@ async function meRoutes(
     const deleter = await resolveCognitoDeleter(deps);
     if (!deleter) return done(json(503, { error: 'account deletion not configured (USER_POOL_ID unset)' }));
     const items = await store.query(userPk(sub));
-    for (const item of items) await store.delete(item.pk, item.sk);
+    for (const item of items) {
+      // Amma links live under their own pk; revoke them with the account.
+      if (item.sk.startsWith('AMMALINK#') && typeof item.token === 'string') {
+        await store.delete(ammaLinkKey(item.token).pk, 'LINK');
+      }
+      await store.delete(item.pk, item.sk);
+    }
     // Email sign-in pool: Username is the generated UUID (= sub);
     // prefer the cognito:username claim when the authorizer passes it.
     const username = claims?.['cognito:username'] ?? sub;
@@ -410,6 +502,7 @@ async function meRoutes(
     const key = roomKey(sub, id);
     if (method === 'DELETE') {
       const existed = (await store.get(key.pk, key.sk)) !== null;
+      await revokeAmmaLink(store, sub, id);
       await store.delete(key.pk, key.sk);
       return done(json(200, { ok: true, deleted: id, existed }));
     }
@@ -426,6 +519,16 @@ async function meRoutes(
     const existed = (await store.get(key.pk, key.sk)) !== null;
     await store.put({ ...key, room: withId, updatedAt: new Date().toISOString() });
     return done(json(existed ? 200 : 201, { ok: true, room: withId }));
+  }
+
+  const linkMatch = /^\/me\/rooms\/([^/]+)\/amma-link$/.exec(path);
+  if (linkMatch && (method === 'POST' || method === 'DELETE')) {
+    const id = decodeURIComponent(linkMatch[1]);
+    if (!validRoomId(id)) return done(json(422, { errors: ['room id invalid'] }));
+    if (method === 'DELETE') return done(json(200, { ok: true, revoked: await revokeAmmaLink(store, sub, id) }));
+    const link = await createAmmaLink(store, sub, id);
+    if (!link) return done(json(404, { error: 'room not found' }));
+    return done(json(link.created ? 201 : 200, { ok: true, ...link }));
   }
 
   if (method === 'POST' && path === '/me/history') {
@@ -469,13 +572,37 @@ export async function simulateHandler(
       auth: process.env.USER_POOL_ID ? 'cognito' : 'not configured',
     });
   }
-  // EventBridge schedule / Step Functions escalation step: honest no-op
-  // until scheduled per-family runs are wired to stored rooms.
-  if (event.source === 'aws.events' || event.kind === 'scheduled' || event.kind === 'escalation-notify') {
+  // EventBridge 18:00 IST: run every stored room with live weather, once a night.
+  if ((event.source === 'aws.events' || event.kind === 'scheduled') && event.slot !== 'morning') {
+    const store = await resolveUserStore(deps);
+    if (!store) return json(200, { ok: false, kind: 'scheduled', note: 'No store configured; nothing ran.' });
+    return json(200, await scheduledEvening(await ammaDeps(store, llm, deps)));
+  }
+  // 08:00 IST: the morning check-in is a tap in the family app; nothing is sent.
+  // Step Functions escalation steps are not started by any route yet (see README limits).
+  if (event.kind === 'scheduled' || event.kind === 'escalation-notify') {
     return json(200, {
-      ok: true, kind: event.kind ?? 'scheduled', slot: event.slot ?? null, step: event.step ?? null,
-      note: 'No stored family rooms yet; demo runs are caller-supplied via POST /simulate. Nothing was notified.',
+      ok: true, kind: event.kind, slot: event.slot ?? null, step: event.step ?? null,
+      note: 'Morning check-in happens in the family app; escalation steps are recorded in-app. Nothing was sent.',
     });
+  }
+  const ammaMatch = path ? /^\/amma\/([^/]+)(\/reply)?$/.exec(path) : null;
+  if (ammaMatch) {
+    const store = await resolveUserStore(deps);
+    if (!store) return json(503, { error: 'persistence not configured' });
+    const ad = await ammaDeps(store, llm, deps);
+    const token = decodeURIComponent(ammaMatch[1]);
+    if (method === 'GET' && !ammaMatch[2]) {
+      const r = await ammaView(ad, token);
+      return json(r.status, r.body);
+    }
+    if (method === 'POST' && ammaMatch[2]) {
+      const parsed = parseBody(event);
+      if (!parsed.ok) return parsed.result;
+      const r = await ammaReply(ad, token, parsed.value);
+      return json(r.status, r.body);
+    }
+    return json(404, { error: 'not found' });
   }
   if (path === '/me' || path?.startsWith('/me/')) {
     return meRoutes(event, method ?? 'GET', path, llm, deps);

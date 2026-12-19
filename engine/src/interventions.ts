@@ -2,6 +2,7 @@ import { drawSamples, ensembleNight, simulateNight, type RoomModifiers } from '.
 import type {
   Decision, Intervention, NightWeather, RankedIntervention, RoomProfile,
 } from './types.js';
+import { checkEvidence } from './policy.js';
 
 /**
  * The allowlist. Khayal may only ever recommend one of these.
@@ -146,11 +147,18 @@ export function rankInterventions(
   }).sort((a, b) => b.score - a.score);
 }
 
-export function decideTonight(room: RoomProfile, weather: NightWeather): Decision {
+export function decideTonight(
+  room: RoomProfile,
+  weather: NightWeather,
+  opts: { now?: Date } = {},
+): Decision {
   const baseline = ensembleNight(room, weather, { runs: 120 });
   const ranked = rankInterventions(room, weather);
+  // Only a fix that helps in at least 80% of paired simulated nights may be chosen.
   const robust = ranked.filter((r) => r.robustness >= 0.8 && r.improvementC >= 0.4);
-  const chosen = baseline.risk === 'green' ? null : (robust[0] ?? ranked[0] ?? null);
+  const evidence = checkEvidence(weather, baseline.minBed, opts.now);
+  const withheld = evidence.ok ? null : evidence.reasons;
+  const chosen = withheld || baseline.risk === 'green' ? null : (robust[0] ?? null);
 
   let chosenEnsemble = null;
   if (chosen) {
@@ -158,12 +166,22 @@ export function decideTonight(room: RoomProfile, weather: NightWeather): Decisio
     chosenEnsemble = ensembleNight(modified, weather, { runs: 120, ...modifiers });
   }
 
-  const headlineEn = chosen
-    ? `${room.parentName}'s room may reach ${baseline.minBed.p50}°C at the bed tonight. One thing helps most: ${chosen.titleEn.toLowerCase()} (+${chosen.improvementC}°C).`
-    : `${room.parentName}'s room should stay comfortable tonight (around ${baseline.minBed.p50}°C at the bed). No action needed.`;
-  const headlineHi = chosen
-    ? `Aaj raat ${room.parentName} ke kamre mein bistar ke paas lagbhag ${baseline.minBed.p50}°C ho sakta hai. Sabse zyada fayda isse hoga: ${chosen.titleHi} (+${chosen.improvementC}°C).`
-    : `Aaj raat kamra theek rehna chahiye (bistar ke paas lagbhag ${baseline.minBed.p50}°C). Kuch karne ki zaroorat nahi.`;
+  const p50 = baseline.minBed.p50;
+  let headlineEn: string;
+  let headlineHi: string;
+  if (withheld) {
+    headlineEn = `Khayal will not guess tonight: ${withheld[0]} No advice is sent on weak evidence.`;
+    headlineHi = `Aaj raat Khayal andaaza nahi lagayega — data kaafi taaza ya pakka nahi hai. Kamzor saboot par koi salah nahi.`;
+  } else if (chosen) {
+    headlineEn = `${room.parentName}'s room may reach ${p50}°C at the bed tonight. One thing helps most: ${chosen.titleEn.toLowerCase()} (+${chosen.improvementC}°C).`;
+    headlineHi = `Aaj raat ${room.parentName} ke kamre mein bistar ke paas lagbhag ${p50}°C ho sakta hai. Sabse zyada fayda isse hoga: ${chosen.titleHi} (+${chosen.improvementC}°C).`;
+  } else if (baseline.risk === 'green') {
+    headlineEn = `${room.parentName}'s room should stay comfortable tonight (around ${p50}°C at the bed). No action needed.`;
+    headlineHi = `Aaj raat kamra theek rehna chahiye (bistar ke paas lagbhag ${p50}°C). Kuch karne ki zaroorat nahi.`;
+  } else {
+    headlineEn = `${room.parentName}'s room may reach ${p50}°C at the bed tonight, and no allowlisted fix helps reliably. Please check on her directly.`;
+    headlineHi = `Aaj raat bistar ke paas lagbhag ${p50}°C ho sakta hai, aur koi bhi chhota upaay pakka kaam nahi karta. Seedha haal poochh lijiye.`;
+  }
 
-  return { risk: baseline.risk, baseline, ranked, chosen, chosenEnsemble, headlineEn, headlineHi };
+  return { risk: baseline.risk, baseline, ranked, chosen, chosenEnsemble, headlineEn, headlineHi, withheld };
 }

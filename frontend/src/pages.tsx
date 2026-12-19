@@ -15,7 +15,7 @@ import {
 import type { MeData, ProfileUpdate } from './api.js';
 import { STR, type FamilyMember, type Lang } from './lib.js';
 import { navigate } from './router.js';
-import { NumberTicker, Reveal, Segmented, Skeleton, SpotlightCard, Toggle } from './components.js';
+import { LiveDemoNext, NumberTicker, Reveal, Segmented, Skeleton, SpotlightCard, Toggle } from './components.js';
 import type { SaveState } from './Console.js';
 
 /* ---------------- shell: nav + footer ---------------- */
@@ -111,12 +111,12 @@ export function LandingPage({ user, lang, onLangChange }: {
             <span className={`risk risk-${decision.risk}`}>
               {decision.risk.toUpperCase()} · Needs action tonight
             </span>
-            <span className="badge badge-amber">simulated demo</span>
+            <span className="badge badge-amber">recorded night</span>
           </div>
           <p className="verdict-temp">
             <NumberTicker value={decision.baseline.minBed.p50} suffix="°C" />
             <span> coldest at the bed tonight<br />
-              <small>({decision.baseline.minBed.p10}–{decision.baseline.minBed.p90}°C across {decision.baseline.runs} simulated nights)</small>
+              <small>({decision.baseline.minBed.p10}–{decision.baseline.minBed.p90}°C across {decision.baseline.runs} simulated versions of the night)</small>
             </span>
           </p>
           {chosen && (
@@ -128,11 +128,33 @@ export function LandingPage({ user, lang, onLangChange }: {
               helps in {Math.round(chosen.robustness * 100)}% of simulated nights.
             </p>
           )}
-          <p className="muted">Amma ka kamra, Lucknow (SIMULATED demo room) · simulated December night.
-            Estimate hai, thermometer nahi.</p>
+          <p className="muted">Lucknow, 19 Dec 2025 — one year ago tonight. Real hourly temperatures
+            (Open-Meteo archive), SIMULATED demo room. Estimate hai, thermometer nahi.</p>
           <a className="btn" href="#/demo">See tonight in the demo ↓</a>
         </motion.aside>
       </section>
+
+      <Reveal>
+        <SpotlightCard>
+          <h2 id="why-heading">Why one room, why tonight</h2>
+          <div className="evidence-grid">
+            <div><strong className="evidence-num">18°C</strong>
+              <p>WHO’s healthy-home guideline for cold seasons — and it says older people may need warmer.
+                Khayal plans against 16°C and 13°C at the bed.{' '}
+                <a href="https://www.ncbi.nlm.nih.gov/books/NBK535294/" target="_blank" rel="noreferrer">WHO Housing &amp; Health Guidelines, 2018</a></p></div>
+            <div><strong className="evidence-num">~800</strong>
+              <p>deaths a year in India are recorded as “exposure to cold” (NCRB, 2013–2022 average) — counted
+                as an undercount by researchers.{' '}
+                <a href="https://thewire.in/environment/over-800-died-every-year-average-exposure-to-the-cold" target="_blank" rel="noreferrer">The Wire, NCRB data</a></p></div>
+            <div><strong className="evidence-num">Mild cold</strong>
+              <p>does more harm than cold waves: moderate cold, not extreme cold, drives most temperature-linked deaths in India —
+                exactly the 11–13°C night no alert covers.{' '}
+                <a href="https://india.mongabay.com/2019/02/mildly-cold-weather-more-devastating-than-extreme-temperatures-finds-study/" target="_blank" rel="noreferrer">Mongabay India, on a Lancet Planetary Health study</a></p></div>
+          </div>
+          <p className="muted">A city forecast says 9°C outside. Nobody tells you it will be 12°C at Amma’s bed, by her draughty north window — or that ₹150 of foam tape fixes most of it.
+            Khayal claims no prevented illness. Yet.</p>
+        </SpotlightCard>
+      </Reveal>
 
       <Reveal>
         <section aria-labelledby="how-heading">
@@ -159,35 +181,7 @@ export function LandingPage({ user, lang, onLangChange }: {
       <Reveal>
         <SpotlightCard>
           <h2>What is live, what is demo, what is next</h2>
-          <div className="live-grid">
-            <div className="live-col live-now">
-              <h3>Live now on AWS (Sydney)</h3>
-              <ul>
-                <li>Family accounts (Amazon Cognito) with rooms, history and contract saved per family</li>
-                <li>Simulation API (Lambda + API Gateway) with DynamoDB persistence</li>
-                <li>Polly Kajal Hindi voice files — generated and verified live</li>
-                <li>EventBridge 6pm / 8am IST schedules, Step Functions escalation, SNS alerts (CDK-deployed)</li>
-                <li>Live Open-Meteo weather mode, with source and fetch time shown</li>
-              </ul>
-            </div>
-            <div className="live-col">
-              <h3>Demo here, labelled</h3>
-              <ul>
-                <li>Simulated room and reproducible demo night (RED, seal the window gap) — same story every time, no sign-in</li>
-                <li>Seeded history, simulated family states, browser-voice preview</li>
-                <li>Bedrock wording is wired behind a verifier, but invocation is blocked on this new AWS project — messages use the labelled template fallback, never silently</li>
-              </ul>
-            </div>
-            <div className="live-col">
-              <h3>Next in production</h3>
-              <ul>
-                <li>Scheduled nights running automatically per family room, with delivery to Amma</li>
-                <li>HTTPS (CloudFront) once the AWS project is verified; Bedrock access once granted</li>
-                <li>Real-room validation against a thermometer, then a small pilot with consenting families</li>
-                <li>SMS/WhatsApp delivery for Indian numbers; voice replies beyond tap buttons</li>
-              </ul>
-            </div>
-          </div>
+          <LiveDemoNext />
           <p className="muted">Estimated running cost at demo scale: under $1/month (serverless, pay-per-request).</p>
         </SpotlightCard>
       </Reveal>
@@ -274,8 +268,12 @@ export function MethodPage() {
             <li>The LLM (Bedrock Nova Lite, Sydney) only <em>words</em> the explanation. A verifier
               checks every number against tool outputs and rejects banned advice, falling back
               to a labelled template. Policy lives in code, never in the model.</li>
-            <li>Escalation is deterministic: Amma first, then family, then backup — and only
-              when a guardrail says so. Quiet hours 10pm–7am unless RED or Amma asks for help.</li>
+            <li>The verifier rejects any model draft that uses a temperature or rupee amount the tools did
+              not produce, names a different or second action, or contains banned advice. Tested with
+              lying drafts in <code>backend/tests/trust.test.ts</code>.</li>
+            <li>Contact is deterministic (<code>engine/src/policy.ts</code>): green is silent, amber waits
+              in the app, red asks the family first. Amma is never contacted without her opt-in; after the
+              family approves the same fix twice, Amma hears it directly and nobody is woken.</li>
           </ul>
         </SpotlightCard>
       </Reveal>
@@ -283,14 +281,18 @@ export function MethodPage() {
         <SpotlightCard>
           <h2>Weather &amp; provenance</h2>
           <ul>
-            <li>The demo room is <strong>SIMULATED</strong> and labelled so, in both modes. The
-              default night is a simulated Lucknow December fixture so judges see the same RED
-              night and the same one fix every time.</li>
-            <li>“Live tonight” uses the real <strong>Open-Meteo</strong> hourly forecast for Lucknow
-              (26.85, 80.95), 18:00 → 08:00 Asia/Kolkata, with source, window and fetch time shown.</li>
-            <li>If live weather cannot be fetched, Khayal falls back to the simulated night
+            <li>Every number says where it came from: <strong>RECORDED</strong> (a real past night from the
+              Open-Meteo historical archive), <strong>LIVE</strong> (tonight’s forecast, with source,
+              coordinates and fetch time), <strong>SIMULATED</strong> (the demo room, seeded history) or
+              <strong> MEASURED</strong> (your thermometer reading at dawn).</li>
+            <li>The demo night is <strong>Lucknow, 19 Dec 2025</strong> — real hourly temperatures, replayed so
+              judges see the same RED night and the same one fix every time. The 7-night strip is the real
+              week that followed (19–25 Dec 2025): some nights red, some amber — Khayal only speaks on red.</li>
+            <li>“Live tonight” and the nightly 6pm run use the real <strong>Open-Meteo</strong> hourly forecast
+              for the room’s city, 18:00 → 08:00 Asia/Kolkata. A forecast older than 12 hours gives no advice.</li>
+            <li>If live weather cannot be fetched, Khayal falls back to the recorded night
               <strong> and says so on screen</strong>, with the reason and a retry. No silent fallback, ever.
-              The same rule applies to the AWS simulate API and to Bedrock wording.</li>
+              The same rule applies to the AWS simulate API, Polly voice and Bedrock wording.</li>
             <li>Seeded past nights in the demo are labelled “simulated seed”. Your account’s
               history is only what you check in.</li>
           </ul>
@@ -299,29 +301,7 @@ export function MethodPage() {
       <Reveal>
         <SpotlightCard>
           <h2>What is live, what is demo, what is next</h2>
-          <div className="live-grid">
-            <div className="live-col live-now"><h3>Live now on AWS (Sydney)</h3>
-              <ul>
-                <li>Family accounts (Cognito) + per-family rooms/history/contract in DynamoDB</li>
-                <li>Simulation API (Lambda + API Gateway), idempotent nightly runs</li>
-                <li>Polly Kajal Hindi voice — generated and verified live</li>
-                <li>EventBridge 6pm/8am IST, Step Functions escalation, SNS alerts (CDK)</li>
-              </ul></div>
-            <div className="live-col"><h3>Demo here, labelled</h3>
-              <ul>
-                <li>Simulated room + reproducible RED demo night, no sign-in</li>
-                <li>Seeded history, simulated family states, browser-voice preview</li>
-                <li>Bedrock invocation is blocked on this new AWS project (NOT_AUTHORIZED) — labelled template fallback carries the message</li>
-                <li>Site is S3 website hosting over HTTP; CloudFront HTTPS was denied pending account verification — we kept the honest URL rather than fake HTTPS</li>
-              </ul></div>
-            <div className="live-col"><h3>Next in production</h3>
-              <ul>
-                <li>Automatic scheduled nights per family + delivery to Amma</li>
-                <li>HTTPS once verified; Bedrock once access is granted</li>
-                <li>Instrumented-room validation, then a consenting-family pilot</li>
-                <li>SMS/WhatsApp for Indian numbers; voice replies beyond taps</li>
-              </ul></div>
-          </div>
+          <LiveDemoNext />
           <p className="muted">We do not claim any prevented illness or measured impact. Yet.
             Thermal parameters are literature-typical defaults, calibrated per room from
             morning feedback — not yet validated against instrumented rooms.</p>
@@ -351,6 +331,10 @@ export function PrivacyPage() {
             <li><strong>History &amp; contract:</strong> morning check-ins, calibration state,
               approvals and opt-in.</li>
             <li><strong>Family circle:</strong> names and roles you enter for escalation order.</li>
+            <li><strong>Amma’s link:</strong> a random, revocable token per room. Opening it shows only
+              tonight’s message and plays its voice — no email, no room details, no history. Her taps
+              (kar diya / nahi ho paya / thand lag rahi hai) are stored with a time so the family sees them.
+              Revoking the link, deleting the room or deleting the account makes it stop working.</li>
           </ul>
           <h2>What we never collect</h2>
           <ul>

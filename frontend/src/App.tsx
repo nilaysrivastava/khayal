@@ -5,6 +5,7 @@ import type { SaveState } from './Console.js';
 import demoFixture from '../../contracts/demo-room.json';
 // Console (chart/scene/profiler) is lazy so the landing page loads light.
 const Console = lazy(() => import('./Console.js'));
+const AmmaPage = lazy(() => import('./Amma.js'));
 const demoRoom = demoFixture.room as RoomProfile;
 import {
   AuthPage, ErrorPage, Footer, LandingPage, LoadingPage, MethodPage,
@@ -19,7 +20,7 @@ import { ToastStack, type Toast } from './components.js';
 const PATCH = ['#b23a48', '#e07a3f', '#e9b44c', '#5b7553', '#38618c', '#7d4a6e', '#c96f4a', '#4a7d7a'];
 const TITLES: Record<Route['name'], string> = {
   landing: 'Khayal ख़याल — Will Amma’s room be warm enough tonight?',
-  demo: 'Khayal demo (simulated) — tonight’s one thing',
+  demo: 'Khayal demo (recorded night) — tonight’s one thing',
   method: 'Method & honesty — Khayal',
   login: 'Sign in — Khayal',
   signup: 'Create account — Khayal',
@@ -27,6 +28,7 @@ const TITLES: Record<Route['name'], string> = {
   app: 'Tonight — Khayal',
   settings: 'Settings — Khayal',
   privacy: 'Privacy & terms — Khayal',
+  amma: 'Khayal — aaj raat ka sandesh',
   'not-found': 'Not found — Khayal',
 };
 
@@ -354,6 +356,25 @@ export default function App() {
               onRoomChange={onRoomChange}
               onHistoryEntry={onHistoryEntry}
               onContractChange={onContractChange}
+              ammaToken={!onboarding && selectedRoom ? me.ammaLinks[selectedRoom.id] ?? null : null}
+              ammaReplies={me.replies}
+              onCreateAmmaLink={async () => {
+                if (!selectedRoom) return;
+                const token = await api.createAmmaLink(selectedRoom.id);
+                updateMe((prev) => ({ ...prev, ammaLinks: { ...prev.ammaLinks, [selectedRoom.id]: token } }));
+              }}
+              onRevokeAmmaLink={async () => {
+                if (!selectedRoom) return;
+                await api.revokeAmmaLink(selectedRoom.id);
+                updateMe((prev) => {
+                  const links = { ...prev.ammaLinks }; delete links[selectedRoom.id];
+                  return { ...prev, ammaLinks: links };
+                });
+              }}
+              onRefreshReplies={async () => {
+                const fresh = await api.getMe();
+                updateMe((prev) => ({ ...prev, replies: fresh.replies }));
+              }}
               headerExtra={addingRoom && me.rooms.length > 0 ? (
                 <div className="room-switcher">
                   <button className="btn small" onClick={() => setAddingRoom(false)}>Cancel adding room</button>
@@ -391,8 +412,17 @@ export default function App() {
       }
       break;
     }
+    case 'amma':
+      // Amma's page: no nav, no account chrome — one message, three buttons.
+      return (
+        <main className="amma-main">
+          <Suspense fallback={<LoadingPage label="Ek pal…" />}>
+            <AmmaPage token={route.token} />
+          </Suspense>
+        </main>
+      );
     default:
-      content = <NotFoundPage path={route.path} />;
+      content = <NotFoundPage path={route.name === 'not-found' ? route.path : '/'} />;
   }
 
   return (

@@ -7,7 +7,7 @@ export const STR = {
   hi: {
     tagline: 'Door rehkar bhi, Amma ka khayal.',
     sub: 'Will Amma\'s room be warm enough tonight? Khayal simulates her one room every evening and gives the family one clear action — before the cold arrives. Most nights, it says almost nothing.',
-    demoNight: 'Demo night (simulated)',
+    demoNight: 'Recorded night · 19 Dec 2025',
     liveTonight: 'Live tonight',
     loadingWeather: 'Live forecast la rahe hain…',
     tonight: 'Aaj raat',
@@ -46,7 +46,7 @@ export const STR = {
   en: {
     tagline: 'Even from far away, care for Amma.',
     sub: "Will Amma's room be warm enough tonight? Khayal simulates her one room every evening and gives the family one clear action — before the cold arrives. Most nights, it says almost nothing.",
-    demoNight: 'Demo night (simulated)',
+    demoNight: 'Recorded night · 19 Dec 2025',
     liveTonight: 'Live tonight',
     loadingWeather: 'Fetching live forecast…',
     tonight: 'Tonight',
@@ -103,17 +103,26 @@ export interface HistoryEntry {
   predictedMinC: number;
   feedback: MorningFeedback;
   simulated: boolean;      // seeded demo past vs real check-in on this device
+  /** Optional dawn thermometer reading near the bed: the "Measured" path. */
+  measuredMinC?: number;
   note?: string;
 }
 export const SEED_HISTORY: HistoryEntry[] = [
-  { date: '2026-12-11', predictedMinC: 14.8, feedback: 'theek-tha', simulated: true },
+  { date: '2026-12-11', predictedMinC: 14.8, feedback: 'theek-tha', simulated: true, measuredMinC: 15.1 },
   { date: '2026-12-12', predictedMinC: 13.9, feedback: 'thand-lagi', simulated: true },
   { date: '2026-12-13', predictedMinC: 15.6, feedback: 'theek-tha', simulated: true },
-  { date: '2026-12-14', predictedMinC: 12.7, feedback: 'thand-lagi', simulated: true },
+  { date: '2026-12-14', predictedMinC: 12.7, feedback: 'thand-lagi', simulated: true, measuredMinC: 11.9 },
   { date: '2026-12-15', predictedMinC: 16.4, feedback: 'zyada-garam', simulated: true },
   { date: '2026-12-16', predictedMinC: 14.1, feedback: 'theek-tha', simulated: true },
   { date: '2026-12-17', predictedMinC: 13.4, feedback: 'thand-lagi', simulated: true },
 ];
+/** Measured-vs-predicted: mean absolute error over check-ins that included a thermometer reading. */
+export function measuredError(entries: HistoryEntry[]): { n: number; maeC: number | null } {
+  const m = entries.filter((e) => typeof e.measuredMinC === 'number');
+  if (!m.length) return { n: 0, maeC: null };
+  const mae = m.reduce((a, e) => a + Math.abs((e.measuredMinC as number) - e.predictedMinC), 0) / m.length;
+  return { n: m.length, maeC: Math.round(mae * 10) / 10 };
+}
 /** Felt-vs-predicted agreement: did the feeling match the risk band we predicted? */
 export function historyAccuracy(entries: HistoryEntry[]): { matched: number; total: number } {
   let matched = 0;
@@ -128,8 +137,14 @@ export function historyAccuracy(entries: HistoryEntry[]): { matched: number; tot
 }
 
 /* ---------- Khayal Contract ---------- */
-export interface ContractState { optedIn: boolean; approvals: number; quietNights: number }
-export const DEFAULT_CONTRACT: ContractState = { optedIn: false, approvals: 0, quietNights: 5 };
+export interface ContractState {
+  optedIn: boolean;
+  approvals: number;
+  quietNights: number;
+  /** Approvals per fix id: after 2 of the same fix, Amma may hear it directly (engine planContact). */
+  approvalsByFix?: Record<string, number>;
+}
+export const DEFAULT_CONTRACT: ContractState = { optedIn: false, approvals: 0, quietNights: 0, approvalsByFix: {} };
 
 /* ---------- family circle & preferences ---------- */
 export interface FamilyMember { id?: string; name: string; role: string }
@@ -144,7 +159,22 @@ export type Preferences = Record<string, unknown> & { quietHours?: string; share
 export const API_URL: string | undefined = SIMULATE_URL;
 export { API_BASE };
 
-export interface ApiResult { decision: Decision; messageText?: string; messageSource?: string }
+export interface VerifierCheck { name: string; passed: boolean; detail: string }
+export interface ApiMessage {
+  text?: string;
+  source?: 'bedrock' | 'mock-llm' | 'template-fallback' | string;
+  problems?: string[];
+  checks?: VerifierCheck[];
+  rejectedDraft?: string;
+}
+export interface ApiVoice { audioUrl: string | null; source: 'polly' | 'fallback' | string; voiceId?: string; problems?: string[] }
+export interface ApiResult {
+  decision: Decision;
+  messageText?: string;
+  messageSource?: string;
+  message?: ApiMessage;
+  voice?: ApiVoice;
+}
 function looksLikeDecision(d: unknown): d is Decision {
   const x = d as Decision | null;
   return !!x && typeof x === 'object' && !!x.baseline && typeof x.baseline.minBed?.p50 === 'number'
@@ -153,7 +183,7 @@ function looksLikeDecision(d: unknown): d is Decision {
 /** POST {room, weather, date} to the Lambda simulate endpoint. Throws on any problem. */
 export async function fetchApiDecision(
   room: RoomProfile, weather: NightWeather,
-  opts: { idToken?: string } = {},
+  opts: { idToken?: string; contract?: { ammaOptedIn: boolean; approvalsByFix?: Record<string, number> }; date?: string } = {},
 ): Promise<ApiResult> {
   if (!API_BASE) throw new Error('VITE_API_BASE not set');
   // Signed-in app uses the authorized endpoint; public demo uses /simulate.
@@ -167,13 +197,20 @@ export async function fetchApiDecision(
         'content-type': 'application/json',
         ...(opts.idToken ? { authorization: `Bearer ${opts.idToken}` } : {}),
       },
-      body: JSON.stringify({ room, weather, date: new Date().toISOString().slice(0, 10) }),
+      body: JSON.stringify({
+        room, weather, date: opts.date ?? new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10),
+        ...(opts.contract && !opts.idToken ? { contract: opts.contract } : {}),
+      }),
       signal: ctrl.signal,
     });
     if (!res.ok) { const e = new Error(`API returned HTTP ${res.status}`) as Error & { status?: number }; e.status = res.status; throw e; }
-    const payload = (await res.json()) as { decision?: unknown; message?: { text?: string; source?: string } };
+    const payload = (await res.json()) as { decision?: unknown; message?: ApiMessage; voice?: ApiVoice };
     if (!looksLikeDecision(payload.decision)) throw new Error('API response did not contain a decision');
-    return { decision: payload.decision, messageText: payload.message?.text, messageSource: payload.message?.source };
+    const decision = { ...payload.decision, withheld: payload.decision.withheld ?? null };
+    return {
+      decision, messageText: payload.message?.text, messageSource: payload.message?.source,
+      message: payload.message, voice: payload.voice,
+    };
   } finally { clearTimeout(timer); }
 }
 
@@ -190,5 +227,6 @@ export function shareText(room: RoomProfile, decision: Decision, sourceLabel: st
     lines.push('Aaj raat kuch karne ki zaroorat nahi. Khayal chup rahega.');
   }
   lines.push(`Source: ${sourceLabel}. Estimate hai, thermometer nahi.`);
+  if (typeof window !== 'undefined') lines.push(window.location.href.split('#')[0] + '#/demo');
   return lines.join('\n');
 }
