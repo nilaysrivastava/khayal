@@ -92,6 +92,9 @@ describe('Sydney retarget + AWS clients (fakes, no network)', () => {
     const body = JSON.parse(res.body);
     expect(body).toMatchObject({ ok: true, region: 'ap-southeast-2', bedrockModelId: 'amazon.nova-lite-v1:0' });
     expect(body.polly.voiceId).toBe('Kajal');
+    // No "enabled" flag that could be read as "Bedrock is live".
+    expect(body.bedrockEnabled).toBeUndefined();
+    expect(body.bedrock.messages).toMatch(/template-fallback/);
   });
 
   it('DynamoDB-style store gives idempotent replay across handler calls', async () => {

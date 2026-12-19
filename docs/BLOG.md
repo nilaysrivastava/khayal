@@ -20,8 +20,9 @@ The room model is plain TypeScript. It adds up heat lost through the walls,
 window and leaks, and heat gained from the heater and the sun, then runs the
 night 120 times with slightly different weather. A fix is only suggested if it
 helps in at least 80% of those runs. Messages use fixed Hindi phrasing. Amazon
-Bedrock can reword them, but a checker compares every number and the suggested
-action with the model before anything is sent.
+Bedrock rewording is blocked on my new AWS account (NOT_AUTHORIZED), so the
+labelled template goes out. The checker that would compare a reworded message's
+numbers and action with the model is already in place and tested.
 
 ## Amma doesn't use an app
 She gets one link. It shows tonight's message, plays it in Amazon Polly's Hindi

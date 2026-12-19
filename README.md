@@ -36,6 +36,25 @@ a top floor with a draughty north window.
 
 ![Demo: the answer is the first thing on the page](docs/images/demo-tonight.jpg)
 
+## What is real here
+
+- The demo weather is real: hourly temperatures recorded in Lucknow on the
+  night of 19 December 2025 (Open-Meteo historical archive).
+- The demo room is a sample, a top-floor bedroom with a draughty north window.
+  It is not a real person's room.
+- "Live tonight" uses the real Open-Meteo forecast for the room's city.
+- Amma's voice message is real Amazon Polly audio (Kajal, Hindi), generated on
+  AWS for each run.
+- Amazon Bedrock rewording is blocked on this new AWS account (NOT_AUTHORIZED),
+  so messages use labelled template phrasing. The checker that guards any
+  rewording is in place and tested. `GET /health` reports this status.
+- The 6pm IST EventBridge rule is deployed and enabled, and the nightly job
+  works when invoked. No family has saved a room yet, so it has not produced a
+  nightly result for a real room.
+- There has been no pilot in a real room yet. The room model uses typical
+  building values and adjusts from morning feedback.
+- Khayal is a planning aid, not a medical device.
+
 ## Why one room
 
 A city forecast says 9°C outside. It can't tell you it will be 12°C at the
@@ -92,10 +111,11 @@ a little at a time.
 - If the forecast is more than 12 hours old, or the 120 runs disagree by more
   than 6°C, it gives no advice that night and says why (`engine/src/policy.ts`).
 - Messages are written from fixed Hindi phrasing filled in with the model's
-  numbers. Khayal can also have Amazon Bedrock reword them. Before a reworded
-  message is sent, a checker compares every temperature, price and suggested
-  action with the model's output, and uses the fixed phrasing if anything
-  differs (`backend/src/agent.ts`, tested in `backend/tests/trust.test.ts`).
+  numbers. Amazon Bedrock rewording is blocked on this new AWS account
+  (NOT_AUTHORIZED), so messages use labelled template phrasing. The checker
+  that guards any rewording is in place and tested: it compares every
+  temperature, price and suggested action with the model's output
+  (`backend/src/agent.ts`, `backend/tests/trust.test.ts`).
 - Each family's data is stored under their Cognito user id, taken from the
   signed token and never from the request body (`backend/src/user-data.ts`).
 
@@ -111,7 +131,7 @@ flowchart LR
   SITE --> S3S[("S3: app files")]
   SIM --> OM["Open-Meteo forecast"]
   SIM --> ENG["Room model and rules"]
-  SIM --> BR["Bedrock, optional rewording"]
+  SIM -.-> BR["Bedrock: invoke blocked on this account"]
   SIM --> POLLY["Polly, Hindi voice"]
   SIM --> DDB[("DynamoDB")]
   API --> COG["Cognito"]
@@ -125,7 +145,7 @@ flowchart LR
 | DynamoDB | Rooms, nightly results, morning check-ins, consent, Amma's links and replies. |
 | Cognito | Family sign-up, sign-in and account deletion. |
 | Polly (Kajal, hi-IN) | Amma's voice message, made only on nights she'll get one. |
-| Bedrock (Nova Lite) | Optional rewording of the message, behind the checker. |
+| Bedrock (Nova Lite) | Client wired behind the checker. Invoke is blocked on this account (NOT_AUTHORIZED), so messages use labelled template phrasing. `GET /health` reports this. |
 | S3 | Web app files, and voice files that expire after 30 days. |
 | CDK | The whole stack, in `infra/`, deployed to ap-southeast-2. |
 

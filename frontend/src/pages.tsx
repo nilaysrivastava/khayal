@@ -308,9 +308,27 @@ export function MethodPage() {
             advice that night and says why. The demo replays a real night: Lucknow on 19 December 2025,
             from the Open-Meteo historical archive.</p>
           <p>Every message is written from fixed Hindi phrasing that uses the numbers the model produced.
-            Khayal can also have Amazon Bedrock reword it. When that happens, a checker compares every
-            temperature, price and suggested action against the model's output and falls back to the
-            fixed phrasing if anything differs.</p>
+            Amazon Bedrock rewording is blocked on this new AWS account (NOT_AUTHORIZED), so messages
+            use labelled template phrasing. The checker that guards any rewording is in place and tested:
+            it compares every temperature, price and suggested action against the model's output.</p>
+        </section>
+      </Reveal>
+      <Reveal>
+        <section className="card" id="what-is-real">
+          <h2>What is real here</h2>
+          <ul>
+            <li>The demo weather is real: hourly temperatures recorded in Lucknow on the night of
+              19 December 2025 (Open-Meteo historical archive).</li>
+            <li>The demo room is a sample, a top-floor bedroom with a draughty north window. It is not
+              a real person's room.</li>
+            <li>"Live tonight" uses the real Open-Meteo forecast for the room's city.</li>
+            <li>Amma's voice message is real Amazon Polly audio (Kajal, Hindi), generated on AWS.</li>
+            <li>Amazon Bedrock rewording is blocked on this new AWS account (NOT_AUTHORIZED), so messages
+              use labelled template phrasing. The checker that guards any rewording is in place and tested.</li>
+            <li>There has been no pilot in a real room yet. The room model uses typical building values
+              and adjusts from morning feedback.</li>
+            <li>Khayal is a planning aid, not a medical device.</li>
+          </ul>
         </section>
       </Reveal>
       <Reveal>

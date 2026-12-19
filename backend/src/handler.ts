@@ -566,7 +566,14 @@ export async function simulateHandler(
     return json(200, {
       ok: true, service: 'khayal', region: process.env.KHAYAL_REGION ?? AWS_REGION,
       bedrockModelId: process.env.BEDROCK_MODEL_ID ?? BEDROCK_MODEL_ID,
-      bedrockEnabled: process.env.USE_BEDROCK === '1',
+      // Truthful status: the client is wired, but this AWS account cannot invoke
+      // Bedrock yet (NOT_AUTHORIZED), so every message uses the labelled template.
+      bedrock: {
+        modelId: process.env.BEDROCK_MODEL_ID ?? BEDROCK_MODEL_ID,
+        clientConfigured: process.env.USE_BEDROCK === '1',
+        invoke: process.env.BEDROCK_INVOKE_STATUS ?? 'unverified',
+        messages: 'template-fallback (labelled) unless a Bedrock draft passes the checker',
+      },
       polly: { ...POLLY_VOICE, enabled: process.env.USE_POLLY === '1' },
       persistence: process.env.TABLE_NAME ? 'dynamodb' : 'memory (local mode)',
       auth: process.env.USER_POOL_ID ? 'cognito' : 'not configured',

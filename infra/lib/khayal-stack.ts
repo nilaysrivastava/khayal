@@ -123,6 +123,9 @@ export class KhayalStack extends cdk.Stack {
         VOICE_BUCKET: voiceBucket.bucketName,
         SNS_TOPIC_ARN: familyAlerts.topicArn,
         USE_BEDROCK: '1',
+        // Reported by GET /health. Invoke returns "Operation not allowed" on this
+        // new account (verified 18 and 19 Dec 2026); change when access is granted.
+        BEDROCK_INVOKE_STATUS: 'blocked: NOT_AUTHORIZED on this AWS account',
         BEDROCK_MODEL_ID: 'amazon.nova-lite-v1:0',
         USE_POLLY: '1',
         POLLY_VOICE_ID: 'Kajal',

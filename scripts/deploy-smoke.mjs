@@ -29,6 +29,8 @@ const health = await healthRes.json().catch(() => ({}));
 check('GET /health 200', healthRes.status === 200, `status=${healthRes.status}`);
 check('health region is ap-southeast-2', health.region === 'ap-southeast-2', `region=${health.region}`);
 check('health model is amazon.nova-lite-v1:0', health.bedrockModelId === 'amazon.nova-lite-v1:0');
+check('health reports Bedrock invoke status truthfully', /^blocked/.test(health.bedrock?.invoke ?? ''),
+  `invoke=${health.bedrock?.invoke}`);
 check('health voice is Kajal neural hi-IN',
   health.polly?.voiceId === 'Kajal' && health.polly?.engine === 'neural' && health.polly?.languageCode === 'hi-IN');
 

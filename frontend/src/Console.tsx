@@ -807,7 +807,7 @@ export default function Console(props: ConsoleProps) {
                 <summary>{lang === 'hi' ? 'Yeh sandesh kaise likha gaya' : 'How this message was written'}<ChevronDown size={18} aria-hidden className="faq-chevron" /></summary>
                 <p>{apiStatus === 'aws' && apiMsgMeta?.source === 'bedrock'
                   ? (lang === 'hi' ? 'Amazon Bedrock ne shabd chune. Neeche ke check paas hue, tabhi yeh bheja gaya.' : 'Amazon Bedrock chose the wording. It was only sent because every check below passed.')
-                  : (lang === 'hi' ? 'Fix aur numbers model se aate hain. Shabd ek tay Hindi format se bante hain.' : 'The fix and the numbers come from the room model. The wording comes from fixed Hindi phrasing.')}</p>
+                  : (lang === 'hi' ? 'Fix aur numbers model se aate hain. Shabd ek tay Hindi template se bante hain, kyunki is AWS account par Amazon Bedrock abhi block hai (NOT_AUTHORIZED).' : 'The fix and the numbers come from the room model. The wording is labelled template phrasing, because Amazon Bedrock rewording is blocked on this new AWS account (NOT_AUTHORIZED).')}</p>
                 <p className="muted">{lang === 'hi' ? 'Koi bhi naya likha sandesh bhejne se pehle in baaton par jaancha jaata hai:' : 'Any reworded message is checked against these before it is sent:'}</p>
                 {apiMsgMeta?.checks?.length ? (
                   <ul className="check-list">{apiMsgMeta.checks.map((c) => (
