@@ -13,7 +13,7 @@ AWS="${AWS_CLI:-$HOME/.local/bin/aws}"
 command -v "$AWS" >/dev/null 2>&1 || AWS=aws
 
 if [ ! -f frontend/dist/index.html ]; then
-  echo "frontend/dist/index.html missing — run: npm run build" >&2
+  echo "frontend/dist/index.html missing, run: npm run build" >&2
   exit 1
 fi
 

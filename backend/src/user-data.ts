@@ -4,7 +4,7 @@ import type { MorningFeedback, RoomProfile } from '../../engine/src/index.js';
 /**
  * Per-user data model for production auth (Cognito + API Gateway JWT
  * authorizer). The Lambda derives the user id ONLY from the JWT `sub`
- * claim (requestContext.authorizer.jwt.claims.sub) — a client-supplied
+ * claim (requestContext.authorizer.jwt.claims.sub), a client-supplied
  * userId is never trusted and is rejected in profile patches.
  *
  * Single-table keys (same table as demo runs):
@@ -82,7 +82,7 @@ export interface JwtClaims { [key: string]: string | undefined }
 
 /**
  * Extract the authenticated user id from API Gateway JWT authorizer
- * claims. Returns null when absent/blank — caller responds 401. This is
+ * claims. Returns null when absent/blank, caller responds 401. This is
  * the ONLY source of user identity; body/query userId is ignored/rejected.
  */
 export function extractSub(claims: JwtClaims | undefined | null): string | null {
@@ -260,7 +260,7 @@ export function profileBundle(item: UserItem | null): ProfileBundle {
 export const roomFromItem = (item: UserItem): RoomProfile => item.room as RoomProfile;
 export const historyFromItem = (item: UserItem): HistoryEntry => item.entry as HistoryEntry;
 
-/** Feedback history only — simulation run-history items are not feedback. */
+/** Feedback history only, simulation run-history items are not feedback. */
 export const isFeedbackHistoryItem = (item: UserItem): boolean =>
   item.sk.startsWith('HISTORY#') && isPlainObject(item.entry)
   && FEEDBACK_VALUES.includes((item.entry as HistoryEntry).feedback);

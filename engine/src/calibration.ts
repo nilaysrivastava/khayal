@@ -35,7 +35,7 @@ export function calibrateFromFeedback(
 }
 
 /**
- * Calibrate from a real thermometer reading near the bed at dawn — the
+ * Calibrate from a real thermometer reading near the bed at dawn, the
  * "Measured" path (Vayu labelled Live / Estimate / Measured). A ₹200 digital
  * thermometer beats a feeling: the error moves the heat-loss factor in
  * proportion, with a step that shrinks as evidence accumulates, bounded.
@@ -58,7 +58,7 @@ export function calibrateFromMeasurement(
   const change = Math.max(-0.15, Math.min(0.15, -errorC * 0.07 * step));
   const factor = Math.min(1.5, Math.max(0.65, room.calibrationFactor * (1 + change)));
   const explanation = Math.abs(errorC) < 0.3
-    ? `Measured ${measuredMinC}°C, predicted ${predictedMinC}°C — within 0.3°C. The model of this room holds.`
+    ? `Measured ${measuredMinC}°C against ${predictedMinC}°C predicted. That is within 0.3°C, so nothing changes.`
     : errorC < 0
       ? `Measured ${measuredMinC}°C, ${Math.abs(errorC)}°C colder than predicted. Khayal now assumes this room loses heat faster.`
       : `Measured ${measuredMinC}°C, ${errorC}°C warmer than predicted. Khayal now assumes this room holds heat better.`;

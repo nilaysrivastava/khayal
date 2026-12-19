@@ -1,7 +1,7 @@
 import type { NightWeather } from './types.js';
 
 /**
- * Open-Meteo mapping — pure and network-free, shared by the browser (live
+ * Open-Meteo mapping, pure and network-free, shared by the browser (live
  * mode) and the Lambda (scheduled nightly runs). Callers do the fetch.
  *
  * Source: Open-Meteo hourly forecast (https://open-meteo.com), no API key.
@@ -91,7 +91,7 @@ export function nightWindowLabel(now: Date): string {
 /**
  * Map a canned-or-live Open-Meteo response to NightWeather.
  * Pure and network-free so it can be unit-tested with a fixture payload.
- * Throws on any shape problem — never invents temperatures.
+ * Throws on any shape problem, never invents temperatures.
  */
 export function mapOpenMeteoToNightWeather(
   payload: OpenMeteoResponse,
@@ -171,7 +171,7 @@ export function mapOpenMeteoToOutlook(payload: OpenMeteoResponse, now: Date = ne
 }
 
 
-/** The date (YYYY-MM-DD, IST) of the night that "tonight" refers to — the run key's date. */
+/** The date (YYYY-MM-DD, IST) of the night that "tonight" refers to, the run key's date. */
 export function nightDateIST(now: Date = new Date()): string {
   return nightWindowStartLocal(now).slice(0, 10);
 }

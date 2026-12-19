@@ -79,7 +79,7 @@ export const VOICE_FALLBACK: VoiceResult = {
 /**
  * Synthesize the Hindi message with Polly Kajal (neural, hi-IN) in Sydney,
  * store the MP3 in the voice bucket (30-day lifecycle) and return a
- * presigned GET URL (12 h). Any failure returns a labelled fallback —
+ * presigned GET URL (12 h). Any failure returns a labelled fallback , 
  * never a silent one, never a fabricated URL.
  */
 export async function synthesizeVoice(
@@ -231,7 +231,7 @@ export function dynamoUserStore(tableName = process.env.TABLE_NAME): UserStore |
 
 /**
  * Delete the Cognito user (DELETE /me). Username is the `cognito:username`
- * claim when present, else the sub — with email as the sign-in attribute
+ * claim when present, else the sub, with email as the sign-in attribute
  * Cognito generates a UUID username equal to the sub. IAM restricts this
  * to cognito-idp:AdminDeleteUser on this pool only (see CDK stack).
  */

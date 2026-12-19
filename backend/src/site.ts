@@ -4,8 +4,8 @@ import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
  * HTTPS front door for the web app (WristHeat's pattern): when CloudFront is
  * denied on a brand-new AWS project, API Gateway already serves HTTPS, so a
  * tiny Lambda reads the built app from the private-to-read site bucket and
- * returns it. The browser gets a secure context — clipboard, Web Share and
- * audio autoplay rules all behave — with no fake certificate and no extra
+ * returns it. The browser gets a secure context, clipboard, Web Share and
+ * audio autoplay rules all behave, with no fake certificate and no extra
  * service. Hash routing means every app route is "/" to the server.
  */
 

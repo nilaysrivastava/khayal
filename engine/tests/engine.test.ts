@@ -128,7 +128,7 @@ describe('evidence thresholds (withhold, never guess)', () => {
     const d = decideTonight(room, stale, { now });
     expect(d.withheld?.[0]).toMatch(/hours old/);
     expect(d.chosen).toBeNull();
-    expect(d.headlineEn).toMatch(/will not guess/);
+    expect(d.headlineEn).toMatch(/No advice tonight/);
   });
   it('a wide ensemble disagreement is refused', () => {
     expect(checkEvidence(weather, { p10: 6, p90: 14 }, now).reasons[0]).toMatch(/disagree/);
@@ -140,7 +140,7 @@ describe('evidence thresholds (withhold, never guess)', () => {
 
 describe('contact policy: quiet unless red, consent first, Khayal Contract', () => {
   const red = decideTonight(room, weather);
-  it('green is silent and amber is app-only — nobody is messaged', () => {
+  it('green is silent and amber is app-only, nobody is messaged', () => {
     expect(planContact({ risk: 'green', chosen: null }, { ammaOptedIn: true }).disturbs).toEqual([]);
     const amber = planContact({ risk: 'amber', chosen: red.chosen }, { ammaOptedIn: true });
     expect(amber.channel).toBe('app-only');

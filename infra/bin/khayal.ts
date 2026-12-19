@@ -15,5 +15,5 @@ new KhayalStack(app, 'KhayalStack', {
     account: process.env.CDK_DEFAULT_ACCOUNT,
     region: 'ap-southeast-2',
   },
-  description: 'Khayal — winter digital twin of one room (Sydney, ap-southeast-2)',
+  description: 'Khayal, winter digital twin of one room (Sydney, ap-southeast-2)',
 });

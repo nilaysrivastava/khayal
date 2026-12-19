@@ -9,24 +9,24 @@ const room = demo.room as RoomProfile;
 const weather = demo.weather as NightWeather;
 const say = (text: string): LlmClient => ({ kind: 'bedrock', complete: async () => text });
 
-describe('AI in a cage: the verifier', () => {
+describe('message checker', () => {
   it('a faithful Bedrock draft goes out, labelled bedrock, with every check passed', async () => {
     const { decision } = await runNightWatch(room, weather, null);
-    const good = `Amma, aaj raat bistar ke paas lagbhag ${decision.baseline.minBed.p50}°C ho sakta hai. Bas khidki ka gap band kar dein — ₹150 ka kaam.`;
+    const good = `Amma, aaj raat bistar ke paas lagbhag ${decision.baseline.minBed.p50}°C ho sakta hai. Bas khidki ka gap band kar dein, ₹150 ka kaam.`;
     const { message } = await runNightWatch(room, weather, say(good));
     expect(message.source).toBe('bedrock');
     expect(message.text).toBe(good);
     expect(message.checks.length).toBeGreaterThanOrEqual(5);
   });
 
-  it('a draft that recommends a different action is rejected (the old verifier let this through)', async () => {
+  it('a draft that recommends a different action is rejected', async () => {
     const { message } = await runNightWatch(room, weather, say('Amma, aaj raat ek aur kambal odh lijiye.'));
     expect(message.source).toBe('template-fallback');
     expect(message.rejectedDraft).toMatch(/kambal/);
-    expect(message.problems.join(' ')).toMatch(/chosen action|second action/);
+    expect(message.problems.join(' ')).toMatch(/tonight's fix|other fix/);
   });
 
-  it('a draft that invents a plausible temperature is rejected (the old range check allowed ±2.5°C)', async () => {
+  it('a draft that invents a plausible temperature is rejected', async () => {
     const { decision } = await runNightWatch(room, weather, null);
     const invented = decision.baseline.minBed.p50 + 0.8;
     const { message } = await runNightWatch(room, weather, say(`Amma, aaj ${invented.toFixed(1)}°C hoga, khidki ka gap band kar dein.`));

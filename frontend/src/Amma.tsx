@@ -15,7 +15,7 @@ import { loadJSON, saveJSON } from './lib.js';
  *
  * `#/amma/demo` is the labelled public demo: the recorded Lucknow night,
  * nothing leaves the browser, and the demo console in another tab sees the
- * reply (same-browser storage event) — so the video can show both phones.
+ * reply (same-browser storage event), so both screens can be shown side by side.
  */
 
 export const DEMO_REPLY_KEY = 'amma-demo-reply';
@@ -29,7 +29,7 @@ const REPLIES: { id: AmmaReplyId; hi: string; en: string; icon: ReactNode; tone:
 
 const DEMO_RESPONSES: Record<AmmaReplyId, { textHi: string; family: string }> = {
   'kar-diya': { textHi: 'Shukriya! Family ko jagaya nahi jayega. Aaram se soiye.', family: 'not-woken' },
-  'nahi-ho-paya': { textHi: 'Koi baat nahi. Family ko app mein bata diya — woh madad karenge.', family: 'in-app' },
+  'nahi-ho-paya': { textHi: 'Koi baat nahi. Family ko app mein bata diya hai, woh madad karenge.', family: 'in-app' },
   'thand-lag-rahi-hai': { textHi: 'Family ko turant khabar di gayi hai. Kambal odh lijiye, woh jaldi sampark karenge.', family: 'alerted' },
 };
 
@@ -56,7 +56,7 @@ export default function AmmaPage({ token }: { token: string }) {
 
   useEffect(() => {
     document.documentElement.lang = 'hi';
-    document.title = 'Khayal — aaj raat ka sandesh';
+    document.title = 'Khayal: aaj raat ka sandesh';
     if (isDemo) return;
     let cancelled = false;
     ammaApi.view(token)
@@ -103,7 +103,7 @@ export default function AmmaPage({ token }: { token: string }) {
     <div className="amma-page">
       {isDemo && (
         <p className="amma-demo-banner" role="note">
-          DEMO — Amma ka phone, recorded Lucknow night (19 Dec 2025). Kuch bhi bheja nahi jaata.
+          Demo: Amma ke phone ka view, Lucknow ki 19 Dec 2025 ki raat. Yahan se kuch bheja nahi jaata.
         </p>
       )}
       {error && !view && <section className="amma-card"><h1>Link nahi khula</h1><p>{error}</p></section>}
@@ -123,7 +123,7 @@ export default function AmmaPage({ token }: { token: string }) {
             <p className="amma-big">Aaj raat ki jaankari abhi nahi mili. Thand lage to family ko phone kijiye.</p>
           ) : (
             <>
-              <p className="amma-message">“{view.messageText}”</p>
+              <p className="amma-message">{view.messageText}</p>
               {view.audioUrl && (
                 <audio ref={audioRef} src={view.audioUrl} preload="auto"
                   onPlay={() => setPlaying(true)} onEnded={() => setPlaying(false)} onPause={() => setPlaying(false)} />

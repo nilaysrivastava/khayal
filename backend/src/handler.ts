@@ -274,7 +274,7 @@ async function computeSimulation(
   };
 }
 
-/** Public demo POST /simulate — behaviour unchanged from before auth. */
+/** Public demo POST /simulate, behaviour unchanged from before auth. */
 async function publicSimulate(
   event: LambdaEvent, llm: LlmClient | null, deps: HandlerDeps,
 ): Promise<LambdaResult> {
@@ -617,7 +617,7 @@ export async function simulateHandler(
  * AWS Lambda entry point (API Gateway HTTP API). In the deployed stack
  * USE_BEDROCK=1 wires the real Bedrock Nova Lite client (Sydney); the
  * verifier + labelled template fallback in runNightWatch still apply.
- * Without it, messages come from the labelled template — never silent.
+ * Without it, messages come from the labelled template, never silent.
  */
 export const handler = async (event: LambdaEvent): Promise<LambdaResult> => {
   try {

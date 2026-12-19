@@ -170,8 +170,8 @@ export function decideTonight(
   let headlineEn: string;
   let headlineHi: string;
   if (withheld) {
-    headlineEn = `Khayal will not guess tonight: ${withheld[0]} No advice is sent on weak evidence.`;
-    headlineHi = `Aaj raat Khayal andaaza nahi lagayega — data kaafi taaza ya pakka nahi hai. Kamzor saboot par koi salah nahi.`;
+    headlineEn = `No advice tonight. ${withheld[0]}`;
+    headlineHi = `Aaj raat Khayal salah nahi dega, kyunki data purana ya anishchit hai.`;
   } else if (chosen) {
     headlineEn = `${room.parentName}'s room may reach ${p50}°C at the bed tonight. One thing helps most: ${chosen.titleEn.toLowerCase()} (+${chosen.improvementC}°C).`;
     headlineHi = `Aaj raat ${room.parentName} ke kamre mein bistar ke paas lagbhag ${p50}°C ho sakta hai. Sabse zyada fayda isse hoga: ${chosen.titleHi} (+${chosen.improvementC}°C).`;

@@ -38,7 +38,7 @@ export function profileWarnings(room: RoomProfile): string[] {
   const warnings: string[] = [];
   if (room.heaterType === 'combustion' || room.heaterType === 'gas') {
     warnings.push(
-      'This room uses a combustion/gas heater. Never sleep with it on in a closed room — carbon monoxide is colourless and odourless. Ventilate, and consider an electric alternative.',
+      'This room uses a combustion/gas heater. Never sleep with it on in a closed room. Carbon monoxide is colourless and odourless. Ventilate, and consider an electric alternative.',
     );
   }
   if (room.heaterPowerW > 2000) {

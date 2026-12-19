@@ -49,7 +49,7 @@ export function friendlyAuthError(err: unknown): AuthError {
     TooManyFailedAttemptsException: 'Too many failed attempts. Please wait a while, or reset your password.',
     InvalidPasswordException: 'Password must be at least 8 characters with upper-case, lower-case and a number.',
     InvalidParameterException: 'Some details look invalid. Please check the form and try again.',
-    PasswordResetRequiredException: 'You need to reset your password before signing in. Use “Forgot password”.',
+    PasswordResetRequiredException: 'You need to reset your password before signing in. Use "Forgot password".',
     NetworkError: 'Could not reach the sign-in service. Check your connection and try again.',
   };
   return new AuthError(code, messages[code] ?? e?.message ?? 'Something went wrong. Please try again.');
@@ -161,7 +161,7 @@ export function signIn(email: string, password: string): Promise<AuthUser> {
         onSuccess: (session) => resolve(userFromSession(session, email.trim())),
         onFailure: (err) => reject(friendlyAuthError(err)),
         newPasswordRequired: () => reject(new AuthError('PasswordResetRequiredException',
-          'You need to set a new password. Use “Forgot password” to continue.')),
+          'You need to set a new password. Use "Forgot password".to continue.')),
       },
     );
   });

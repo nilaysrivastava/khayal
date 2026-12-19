@@ -20,7 +20,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const demo = JSON.parse(readFileSync(join(root, 'contracts', 'demo-room.json'), 'utf8'));
 
 function check(name, cond, detail = '') {
-  console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`);
+  console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${detail ? `, ${detail}` : ''}`);
   if (!cond) process.exitCode = 1;
 }
 

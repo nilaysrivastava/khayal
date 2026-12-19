@@ -42,7 +42,7 @@ export function checkEvidence(
   }
   const spread = minBed.p90 - minBed.p10;
   if (spread > MAX_BAND_WIDTH_C) {
-    reasons.push(`The simulated nights disagree by ${spread.toFixed(1)}°C — too wide to advise.`);
+    reasons.push(`The runs disagree by ${spread.toFixed(1)}°C, which is too wide to advise on.`);
   }
   return { ok: reasons.length === 0, reasons };
 }
@@ -80,24 +80,24 @@ export function planContact(
 ): ContactPlan {
   if (decision.withheld?.length) {
     return { channel: 'app-only', disturbs: [], viaContract: false,
-      reason: 'Not enough fresh evidence tonight — Khayal shows its reasons in the app and messages nobody.' };
+      reason: 'The data for tonight is too old or too uncertain, so nobody is messaged.' };
   }
   const risk: RiskBand = decision.risk;
   if (risk === 'green' || !decision.chosen) {
-    return { channel: 'silent', disturbs: [], viaContract: false, reason: 'Green night: Khayal stays quiet. That is the point.' };
+    return { channel: 'silent', disturbs: [], viaContract: false, reason: 'Green night. Nobody is messaged.' };
   }
   if (risk === 'amber') {
     return { channel: 'app-only', disturbs: [], viaContract: false,
-      reason: 'Amber night: the tip waits in the family app. Nobody is messaged unless it turns red.' };
+      reason: 'Amber night. The tip is shown in the family app and nobody is messaged.' };
   }
   if (!contract.ammaOptedIn) {
     return { channel: 'family-only', disturbs: ['family'], viaContract: false,
-      reason: 'Red night, but Amma has not opted in to voice messages — only the family is told.' };
+      reason: "Red night. Amma hasn't opted in to messages, so only the family is told." };
   }
   const approvals = contract.approvalsByFix?.[decision.chosen.id] ?? 0;
   if (approvals >= CONTRACT_APPROVALS_NEEDED) {
     return { channel: 'amma-direct', disturbs: ['amma'], viaContract: true,
-      reason: `Red night. The family has approved "${decision.chosen.titleEn.toLowerCase()}" ${approvals} times, so under the Khayal Contract Amma hears it directly — the family is not woken.` };
+      reason: `Red night. The family has approved this fix ${approvals} times, so Amma gets the message directly and the family isn't woken.` };
   }
   return { channel: 'family-first', disturbs: ['family', 'amma'], viaContract: false,
     reason: `Red night. The family approves first (${approvals}/${CONTRACT_APPROVALS_NEEDED} approvals of this fix so far), then Amma hears one voice message.` };

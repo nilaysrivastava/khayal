@@ -1,4 +1,4 @@
-/* Build-time configuration (Vite env). All values are public client config —
+/* Build-time configuration (Vite env). All values are public client config , 
    Cognito pool/client ids and the API base URL are not secrets. */
 
 export interface KhayalConfig {

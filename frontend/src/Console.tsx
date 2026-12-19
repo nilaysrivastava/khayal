@@ -4,7 +4,7 @@ import {
   BedDouble, CalendarRange, Check, ChevronLeft, ChevronRight, Compass, Flame,
   HeartHandshake, History as HistoryIcon, Home, MoonStar, Pause, PhoneCall,
   Play, RotateCcw, ScrollText, Share2, ShieldCheck, Thermometer, Users,
-  Volume2, Wind, FlaskConical, Link2, Smartphone, Lock, Thermometer as ThermoIcon,
+  Volume2, Wind, FlaskConical, Link2, Smartphone, Lock, Thermometer as ThermoIcon, ChevronDown, X,
 } from 'lucide-react';
 import demo from '../../contracts/demo-room.json';
 import {
@@ -25,7 +25,7 @@ import {
   type ApiMessage, type ApiVoice, type ContractState, type FamilyMember, type HistoryEntry, type Lang,
 } from './lib.js';
 import { scrollToId } from './router.js';
-import { LiveDemoNext, NumberTicker, Reveal, SectionNav, Segmented, Skeleton, SpotlightCard, Tabs, ToastStack, Toggle, type Toast } from './components.js';
+import { NumberTicker, Reveal, SectionNav, Segmented, Skeleton, SpotlightCard, Tabs, ToastStack, Toggle, type Toast } from './components.js';
 
 export const demoRoom = demo.room as RoomProfile;
 export const demoWeather = demo.weather as NightWeather;
@@ -44,9 +44,9 @@ const REPLY_ID: Record<string, AmmaReplyId> = {
   'Kar diya ✓': 'kar-diya', 'Nahi ho paya': 'nahi-ho-paya', 'Thand lag rahi hai': 'thand-lag-rahi-hai',
 };
 const SOURCE_LABEL: Record<string, string> = {
-  bedrock: 'Worded by Amazon Bedrock (Nova Lite), verified',
-  'mock-llm': 'Worded by the local mock model (not Bedrock), verified',
-  'template-fallback': 'Fixed template (labelled fallback)',
+  bedrock: 'reworded by Amazon Bedrock and checked',
+  'mock-llm': 'reworded by a local test model and checked',
+  'template-fallback': "fixed Hindi phrasing, filled in with tonight's numbers",
 };
 const PATCH = ['#b23a48', '#e07a3f', '#e9b44c', '#5b7553', '#38618c', '#7d4a6e', '#c96f4a', '#4a7d7a'];
 
@@ -232,7 +232,11 @@ export default function Console(props: ConsoleProps) {
   const t = STR[lang];
   const setLang = props.onLangChange;
   const [room, setRoom] = useState<RoomProfile>(() =>
-    props.initialRoom ?? (isDemo ? loadJSON<RoomProfile>('room', demoRoom) : demoRoom));
+    props.initialRoom ?? (isDemo ? (() => {
+      // A saved copy of the sample room may be from an older release: always use the current one.
+      const saved = loadJSON<RoomProfile>('room', demoRoom);
+      return saved.id === demoRoom.id ? demoRoom : saved;
+    })() : demoRoom));
   const [timeIdx, setTimeIdx] = useState(9);
   const [playing, setPlaying] = useState(false);
   const [applied, setApplied] = useState(false);
@@ -317,7 +321,7 @@ export default function Console(props: ConsoleProps) {
     window.open(`${window.location.pathname}#/amma/demo`, 'khayal-amma', 'width=430,height=860');
   };
 
-  /* AWS simulate endpoint — demo: POST /simulate, app: POST /me/simulate (authorized).
+  /* AWS simulate endpoint. Demo: POST /simulate, app: POST /me/simulate (authorized).
      Labelled, graceful local-engine fallback; 401 in app mode means session expiry. */
   useEffect(() => {
     if (!API_BASE) return;
@@ -368,7 +372,7 @@ export default function Console(props: ConsoleProps) {
       setWeather(demoWeather); setLiveWindow(null); setLiveStatus('fallback');
       setLiveError(err instanceof Error ? err.message : 'Live weather failed.');
       setOutlook(recordedOutlook()); setOutlookLive(false);
-      toast(lang === 'hi' ? 'Live weather nahi mila — recorded night dikha rahe hain' : 'Live weather unavailable — showing the recorded night', 'warn');
+      toast(lang === 'hi' ? 'Aaj ka forecast nahi mila. Purani raat dikha rahe hain.' : "Couldn't load tonight's forecast. Showing the recorded night.", 'warn');
     }
   };
 
@@ -427,7 +431,7 @@ export default function Console(props: ConsoleProps) {
     // App: POST /me/history + PUT calibrated room. Demo: localStorage via effects.
     persist(() => props.onHistoryEntry?.(entry, updated),
       lang === 'hi' ? 'Check-in server par save nahi ho paya' : 'Check-in could not be saved to the server');
-    toast(lang === 'hi' ? 'Check-in save ho gaya — Khayal seekh raha hai' : 'Check-in saved — Khayal is learning');
+    toast(lang === 'hi' ? 'Check-in save ho gaya' : 'Check-in saved');
   };
 
   const approve = () => {
@@ -441,15 +445,15 @@ export default function Console(props: ConsoleProps) {
     persist(() => props.onContractChange?.(next),
       lang === 'hi' ? 'Approval save nahi ho paya' : 'Approval could not be saved');
     toast(isDemo
-      ? (lang === 'hi' ? 'Approve ho gaya (demo)' : 'Approved (demo)')
-      : (lang === 'hi' ? 'Approve ho gaya — Amma ko bheja jayega' : 'Approved — will be sent to Amma'));
+      ? (lang === 'hi' ? 'Approve ho gaya' : 'Approved')
+      : (lang === 'hi' ? 'Approve ho gaya. Amma ko bheja jayega.' : 'Approved. Amma will get the message.'));
   };
 
   const share = async () => {
     const sourceLabel = liveStatus === 'live' ? `LIVE weather, Open-Meteo ${liveCity.name}` : 'RECORDED night, Lucknow 19 Dec 2025 (Open-Meteo archive)';
     const text = shareText(room, decision, sourceLabel);
     try {
-      if (navigator.share) { await navigator.share({ title: 'Khayal — aaj raat', text }); return; }
+      if (navigator.share) { await navigator.share({ title: 'Khayal: aaj raat', text }); return; }
       throw new Error('no web share');
     } catch {
       try { await navigator.clipboard.writeText(text); toast(t.copied); }
@@ -475,7 +479,7 @@ export default function Console(props: ConsoleProps) {
     };
     updateRoom(nextRoom);
     setApplied(false); setProfilerOpen(false); setProfStep(0);
-    toast(lang === 'hi' ? 'Kamra profile save ho gaya — simulation update ho gaya' : 'Room profile saved — simulation updated');
+    toast(lang === 'hi' ? 'Kamra save ho gaya' : 'Room saved');
   };
 
   const resetDemo = () => {
@@ -486,13 +490,13 @@ export default function Console(props: ConsoleProps) {
 
   const acc = historyAccuracy(history);
   const mErr = measuredError(history);
-  const engineLabel = apiStatus === 'aws' ? 'Simulation: live on AWS (Lambda, Sydney)'
-    : apiStatus === 'loading' ? 'Simulation: asking AWS…'
-    : apiStatus === 'fallback' ? `Simulation: in your browser (AWS API unreachable${apiError ? `: ${apiError}` : ''}) — labelled fallback`
-    : 'Simulation: in your browser (local demo build)';
+  const engineLabel = apiStatus === 'aws' ? 'run on AWS in Sydney'
+    : apiStatus === 'loading' ? 'connecting to AWS…'
+    : apiStatus === 'fallback' ? `run in your browser because the server could not be reached${apiError ? ` (${apiError})` : ''}`
+    : 'run in your browser';
 
   const approvedLabel = isDemo ? t.approved
-    : lang === 'hi' ? 'Approve ho gaya — Amma ko bheja jayega' : 'Approved — will be sent to Amma';
+    : lang === 'hi' ? 'Approve ho gaya. Amma ko bheja jayega.' : 'Approved. Amma will get the message.';
   const saveLabel = props.saveState === 'saving' ? 'Saving…'
     : props.saveState === 'saved' ? 'Saved ✓'
     : props.saveState === 'error' ? 'Save failed' : null;
@@ -502,26 +506,24 @@ export default function Console(props: ConsoleProps) {
       <div className="console">
         {onboarding && (
           <p className="sim-banner onboarding-banner" role="note">
-            Welcome — profile Amma’s first room below (5 questions, 1 minute) and it
-            will be saved to your account. The preview uses the demo room until you finish.
+            Welcome. Answer five questions about Amma's room below and it will be saved to your
+            account. Until then, the page shows a sample room.
           </p>
         )}
         <header className="console-head">
           <motion.div className="console-title" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
             transition={{ type: 'spring', stiffness: 120, damping: 20 }}>
-            <p className="eyebrow"><MoonStar size={16} aria-hidden />
-              {isDemo ? (lang === 'hi' ? 'Public demo · sign-in nahi chahiye' : 'Public demo · no sign-in') : (lang === 'hi' ? 'Aapka Khayal' : 'Your Khayal')}
-            </p>
-            <h1 className="console-h1">{lang === 'hi' ? 'Aaj raat, Amma ka kamra' : 'Tonight, at Amma’s bed'}</h1>
+            {isDemo && <p className="demo-tag">{lang === 'hi' ? 'Demo · sign-in nahi chahiye' : 'Demo · no sign-in needed'}</p>}
+            <h1 className="console-h1">{lang === 'hi' ? 'Aaj raat, Amma ka kamra' : "Tonight at Amma's bed"}</h1>
             <p className="console-context">
               <span className="ctx-item">
                 <span className={`dot ${liveStatus === 'live' ? 'dot-live' : 'dot-recorded'}`} aria-hidden />
                 {liveStatus === 'live'
-                  ? (lang === 'hi' ? `Aaj raat ka asli forecast · ${liveCity.name}` : `Tonight’s real forecast · ${liveCity.name}`)
+                  ? (lang === 'hi' ? `Aaj raat ka asli forecast · ${liveCity.name}` : `Tonight's forecast · ${liveCity.name}`)
                   : (lang === 'hi' ? 'Asli beeti raat · Lucknow, 19 Dec 2025' : 'Real recorded night · Lucknow, 19 Dec 2025')}
               </span>
               <span className="ctx-item ctx-soft">
-                {isDemo ? (isCustomRoom ? (lang === 'hi' ? 'aapka room (is device par)' : 'your room (this device)') : (lang === 'hi' ? 'simulated kamra' : 'simulated room'))
+                {isDemo ? (isCustomRoom ? (lang === 'hi' ? 'aapka room (is device par)' : 'your room (this device)') : (lang === 'hi' ? 'namoona kamra' : 'sample room'))
                   : (onboarding ? 'first room setup' : (lang === 'hi' ? 'aapke account mein saved' : 'saved to your account'))}
               </span>
             </p>
@@ -550,11 +552,11 @@ export default function Console(props: ConsoleProps) {
 
         {/* ---------- VERDICT HERO: the answer first ---------- */}
         <motion.section className={`verdict-hero risk-${decision.withheld ? 'withheld' : decision.risk}`} aria-labelledby="verdict-title"
-          initial={{ opacity: 0, y: 22, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ type: 'spring', stiffness: 110, damping: 18, delay: 0.08 }}>
+          initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1], delay: 0.05 }}>
           <div className="verdict-main">
             <span className={`risk risk-${decision.withheld ? 'amber' : decision.risk}`}>
-              {decision.withheld ? (lang === 'hi' ? 'Saboot kam — koi salah nahi' : 'Not enough evidence')
+              {decision.withheld ? (lang === 'hi' ? 'Aaj salah nahi' : 'No advice tonight')
                 : decision.risk === 'red' ? (lang === 'hi' ? 'Aaj raat kuch karna hoga' : 'Needs action tonight')
                 : decision.risk === 'amber' ? (lang === 'hi' ? 'Dhyaan rakhein' : 'Keep an eye tonight')
                 : (lang === 'hi' ? 'Sab theek' : 'No action tonight')}
@@ -562,14 +564,14 @@ export default function Console(props: ConsoleProps) {
             <h2 id="verdict-title" className="verdict-temp-big">
               <NumberTicker value={decision.baseline.minBed.p50} suffix="°C" />
               <span className="verdict-temp-label">{lang === 'hi' ? 'bistar par, sabse thanda pal' : 'at the bed, coldest moment'}
-                <small>{decision.baseline.minBed.p10}–{decision.baseline.minBed.p90}°C · {decision.baseline.runs} {lang === 'hi' ? 'simulated raatein' : 'simulated nights'}</small>
+                <small>{decision.baseline.minBed.p10}–{decision.baseline.minBed.p90}°C · {decision.baseline.runs} {lang === 'hi' ? 'baar chalaya' : 'runs of the night'}</small>
               </span>
             </h2>
           </div>
           <div className="verdict-fix-box">
             {decision.chosen ? (
               <>
-                <p className="verdict-kicker">{lang === 'hi' ? 'Aaj raat ka ek kaam' : 'Tonight’s one thing'}</p>
+                <p className="verdict-kicker">{lang === 'hi' ? 'Aaj raat ka kaam' : "Tonight's fix"}</p>
                 <p className="verdict-action">{lang === 'hi' ? decision.chosen.titleHi : decision.chosen.titleEn}</p>
                 <div className="stat-chips">
                   <span className="stat-chip"><strong>+{decision.chosen.improvementC}°C</strong> {lang === 'hi' ? 'garam' : 'warmer'}</span>
@@ -591,8 +593,8 @@ export default function Console(props: ConsoleProps) {
                 </button>
               )}
               {isDemo
-                ? <button className="btn ghost" onClick={openDemoAmma}><Smartphone size={18} /> {lang === 'hi' ? 'Amma ka phone' : 'Amma’s phone'}</button>
-                : <button className="btn ghost" onClick={() => scrollToId('amma')}><Volume2 size={18} /> {lang === 'hi' ? 'Amma ka sandesh' : 'Amma’s message'}</button>}
+                ? <button className="btn ghost" onClick={openDemoAmma}><Smartphone size={18} /> {lang === 'hi' ? 'Amma ka phone' : "Amma's phone"}</button>
+                : <button className="btn ghost" onClick={() => scrollToId('amma')}><Volume2 size={18} /> {lang === 'hi' ? 'Amma ka sandesh' : "Amma's message"}</button>}
             </div>
           </div>
         </motion.section>
@@ -600,17 +602,16 @@ export default function Console(props: ConsoleProps) {
         <details className="provenance">
           <summary>
             <ShieldCheck size={16} aria-hidden />
-            <span className={`chip ${liveStatus === 'live' ? 'chip-live' : 'chip-recorded'}`}>{liveStatus === 'live' ? 'LIVE' : liveStatus === 'fallback' ? 'RECORDED (fallback)' : 'RECORDED'}</span>
-            <span className="chip">{isCustomRoom ? 'YOUR ROOM' : 'SIMULATED room'}</span>
-            <span className="chip">{apiStatus === 'aws' ? 'AWS Lambda · Sydney' : apiStatus === 'loading' ? 'asking AWS…' : 'in-browser engine'}</span>
-            <span className="chip">{apiStatus === 'aws' && apiMsgMeta?.source === 'bedrock' ? 'Bedrock + verifier' : 'template message'}</span>
-            <span className="provenance-more">{lang === 'hi' ? 'Data kahan se?' : 'Where is this from?'}</span>
+            <span className={`chip ${liveStatus === 'live' ? 'chip-live' : 'chip-recorded'}`}>{liveStatus === 'live' ? (lang === 'hi' ? 'Live forecast' : 'Live forecast') : (lang === 'hi' ? 'Beeti raat' : 'Recorded night')}</span>
+            <span className="chip">{isCustomRoom ? (lang === 'hi' ? 'Aapka kamra' : 'Your room') : (lang === 'hi' ? 'Namoona kamra' : 'Sample room')}</span>
+            <span className="chip">{apiStatus === 'aws' ? 'AWS · Sydney' : apiStatus === 'loading' ? '…' : (lang === 'hi' ? 'Browser mein' : 'In browser')}</span>
+            <span className="provenance-more">{lang === 'hi' ? 'Yeh data kahan se aaya?' : 'Where these numbers come from'}</span>
           </summary>
           <ul>
-            <li><strong>Weather:</strong> {liveStatus === 'live' ? `${weather.source}, ${liveCity.name} (${liveCity.latitude}, ${liveCity.longitude}), fetched ${formatFetchedAt(weather.fetchedAt)}.` : demoWeather.source}</li>
-            <li><strong>Room:</strong> {isCustomRoom ? 'your profile' : 'a SIMULATED demo room (top floor, north window, high draught)'}.</li>
-            <li><strong>Engine:</strong> {engineLabel}.</li>
-            <li><strong>Message:</strong> {apiStatus === 'aws' && apiMsgMeta?.source ? SOURCE_LABEL[apiMsgMeta.source] ?? apiMsgMeta.source : 'Fixed template in your browser (no model called)'}.</li>
+            <li>Weather: {liveStatus === 'live' ? `Open-Meteo forecast for ${liveCity.name}, fetched ${formatFetchedAt(weather.fetchedAt)}.` : 'hourly temperatures recorded in Lucknow on the night of 19 December 2025 (Open-Meteo archive).'}</li>
+            <li>Room: {isCustomRoom ? 'the details you entered.' : 'a sample room, a top-floor bedroom with a draughty north window.'}</li>
+            <li>Calculation: {engineLabel}.</li>
+            <li>Message: {apiStatus === 'aws' && apiMsgMeta?.source ? SOURCE_LABEL[apiMsgMeta.source] ?? apiMsgMeta.source : 'fixed Hindi phrasing, filled in with tonight\'s numbers.'}</li>
           </ul>
         </details>
 
@@ -660,38 +661,32 @@ export default function Console(props: ConsoleProps) {
                 <span><i className="lg-cold" /> {lang === 'hi' ? '13°C se neeche' : 'below 13°C'}</span>
               </div>
               <Chart decision={decision} applied={applied} timeIdx={timeIdx} />
-              <p className="muted">Shaded band = uncertainty across {decision.baseline.runs} simulated nights. Band hi imaandaar jawab hai.</p>
+              <p className="muted">{lang === 'hi' ? `Halka rang woh daayra hai jismein ${decision.baseline.runs} mein se zyadatar raatein aayin.` : `The shaded area is the range most of the ${decision.baseline.runs} runs fell in.`}</p>
               {liveStatus === 'loading' && <Skeleton lines={2} />}
               {liveStatus === 'live' ? (
                 <p className="weather-note live-note">
-                  <strong>Live weather:</strong> {weather.source} hourly forecast for {liveCity.name}{' '}
-                  ({liveCity.latitude}, {liveCity.longitude}){liveWindow ? `, ${liveWindow}` : ''}.
-                  Fetched {formatFetchedAt(weather.fetchedAt)}. Kamra ab bhi {isCustomRoom ? 'aapka saved profile' : 'simulated demo room'} hai.
+                  {lang === 'hi' ? 'Aaj raat ka Open-Meteo forecast' : "Tonight's Open-Meteo forecast"}, {liveCity.name}{liveWindow ? `, ${liveWindow}` : ''}. {lang === 'hi' ? 'Liya gaya' : 'Fetched'} {formatFetchedAt(weather.fetchedAt)}.
                 </p>
               ) : liveStatus === 'fallback' ? (
                 <p className="weather-note fallback-note" role="alert">
-                  <strong>Live weather nahi mila</strong>{liveError ? ` — ${liveError}` : ''}{' '}
-                  Showing the <strong>RECORDED demo night</strong> instead ({demoWeather.source}).
-                  Nothing below is tonight’s real forecast.{' '}
-                  <button className="btn small" onClick={() => void useLiveWeather()}>Phir try karo</button>
+                  {lang === 'hi' ? 'Aaj ka forecast nahi mila' : "Tonight's forecast didn't load"}{liveError ? ` (${liveError})` : ''}. {lang === 'hi' ? 'Neeche 19 Dec 2025 ki raat dikh rahi hai.' : 'The chart shows the recorded night of 19 Dec 2025 instead.'}{' '}
+                  <button className="btn small" onClick={() => void useLiveWeather()}>{lang === 'hi' ? 'Phir koshish' : 'Try again'}</button>
                 </p>
               ) : liveStatus === 'loading' ? (
-                <p className="weather-note">Open-Meteo se {liveCity.name} ka live forecast la rahe hain…</p>
+                <p className="weather-note">{lang === 'hi' ? `${liveCity.name} ka forecast aa raha hai…` : `Loading the forecast for ${liveCity.name}…`}</p>
               ) : (
                 <p className="weather-note">
-                  <strong>Recorded night:</strong> {weather.source}. Real hourly temperatures, replayed — not tonight’s forecast.
-                  Upar “{t.liveTonight}” dabao aaj raat ke asli forecast ke liye.
+                  {lang === 'hi' ? 'Yeh Lucknow ki 19 December 2025 ki asli raat hai (Open-Meteo archive). Aaj ka forecast dekhne ke liye upar "Live" chuniye.' : 'These are the recorded hourly temperatures for Lucknow on 19 December 2025 (Open-Meteo archive). Choose "Live tonight" above for tonight\'s forecast.'}
                 </p>
               )}
             </SpotlightCard>
 
             <motion.section className="card decision glow-card"
-              initial={{ opacity: 0, y: 30, scale: 0.98 }} whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-40px' }}
-              transition={{ type: 'spring', stiffness: 90, damping: 16, delay: 0.08 }}>
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
               {decision.chosen ? (
                 <>
-                  <p className="eyebrow"><ShieldCheck size={16} /> {t.tonight} · ek decision, bas</p>
                   <h2>{lang === 'hi' ? 'Yahi fix kyun?' : 'Why this fix'}</h2>
                   <p className="headline">{lang === 'hi' ? decision.chosen.titleHi : decision.chosen.titleEn}</p>
                   <p>{decision.chosen.detail}</p>
@@ -712,34 +707,33 @@ export default function Console(props: ConsoleProps) {
                     </motion.button>
                     <span className="muted small-note">
                       {fixApprovals >= CONTRACT_APPROVALS_NEEDED
-                        ? (lang === 'hi' ? `Is fix ko ${fixApprovals} baar approve kiya — Khayal Contract se agli baar Amma ko seedha, family ko jagaye bina.` : `Approved ${fixApprovals}× — under the Khayal Contract Amma hears this fix directly next time; family not woken.`)
-                        : (lang === 'hi' ? `Approvals: ${fixApprovals}/${CONTRACT_APPROVALS_NEEDED} — uske baad Amma ko seedha (agar Amma ne haan kaha ho).` : `Approvals: ${fixApprovals}/${CONTRACT_APPROVALS_NEEDED} — then Amma hears it directly (if she has opted in).`)}
+                        ? (lang === 'hi' ? `${fixApprovals} baar approve ho chuka. Agli baar yeh seedha Amma ko jayega.` : `Approved ${fixApprovals} times. Next time it goes straight to Amma.`)
+                        : (lang === 'hi' ? `${fixApprovals} / ${CONTRACT_APPROVALS_NEEDED} approval. ${CONTRACT_APPROVALS_NEEDED} ke baad yeh seedha Amma ko jaata hai.` : `${fixApprovals} of ${CONTRACT_APPROVALS_NEEDED} approvals. After ${CONTRACT_APPROVALS_NEEDED}, this fix goes straight to Amma.`)}
                     </span>
                   </div>
                   <AnimatePresence>
                     {applied && (
                       <motion.p className="muted" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
-                        Dashed line = tonight re-simulated with the fix. {isDemo ? 'Kuch bhi Amma ko nahi bheja gaya —' : 'Abhi kuch nahi bheja gaya —'} family pehle approve karti hai.
+                        {lang === 'hi' ? 'Dotted line: fix ke saath raat. Abhi kuch bheja nahi gaya; pehle family approve karti hai.' : 'Dotted line: the night with the fix. Nothing has been sent yet. The family approves first.'}
                       </motion.p>
                     )}
                   </AnimatePresence>
                   <p className={`contact-plan contact-${contact.channel}`} role="note">
                     <strong>{lang === 'hi' ? 'Aaj raat kisko pata chalega:' : 'Who hears about tonight:'}</strong>{' '}
-                    {contact.disturbs.length === 0 ? (lang === 'hi' ? 'koi nahi — app mein rahega' : 'nobody — it waits in the app')
+                    {contact.disturbs.length === 0 ? (lang === 'hi' ? 'koi nahi, sirf app mein' : 'nobody, it stays in the app')
                       : contact.disturbs.map((d) => (d === 'amma' ? 'Amma' : 'family')).join(' → ')}
                     {' · '}{contact.reason}
                   </p>
                   <details>
                     <summary>{t.whyNot}</summary>
                     <ul>{decision.ranked.map((r) => (
-                      <li key={r.id}>{lang === 'hi' ? r.titleHi : r.titleEn} — +{r.improvementC}°C, robust {Math.round(r.robustness * 100)}%
+                      <li key={r.id}>{lang === 'hi' ? r.titleHi : r.titleEn}: +{r.improvementC}°C, {lang === 'hi' ? 'kaam karta hai' : 'works in'} {Math.round(r.robustness * 100)}%
                         {r.id === decision.chosen?.id ? ' ← chuna gaya' : ''}</li>
                     ))}</ul>
                   </details>
                 </>
               ) : decision.withheld ? (
                 <>
-                  <p className="eyebrow"><Lock size={16} /> {t.tonight} · evidence threshold</p>
                   <h2>{lang === 'hi' ? 'Aaj raat Khayal andaaza nahi lagayega' : 'Khayal will not guess tonight'}</h2>
                   <ul className="facts">{decision.withheld.map((r) => <li key={r}>{r}</li>)}</ul>
                   <p className="muted">{lang === 'hi'
@@ -748,7 +742,6 @@ export default function Console(props: ConsoleProps) {
                 </>
               ) : (
                 <>
-                  <p className="eyebrow"><ShieldCheck size={16} /> {t.tonight}</p>
                   <h2>{t.noThing}</h2>
                   <p className="headline">{lang === 'hi' ? decision.headlineHi : decision.headlineEn}</p>
                   <p className="muted">{t.quiet}</p>
@@ -762,17 +755,17 @@ export default function Console(props: ConsoleProps) {
         <Reveal>
           <SpotlightCard id="week">
             <div className="row between wrap">
-              <h2><CalendarRange size={22} /> {t.outlook}</h2>
+              <h2>{t.outlook}</h2>
               <span className={`badge ${outlookLive ? 'badge-green' : 'badge-amber'}`}>
-                {outlookLive ? `LIVE · Open-Meteo, ${liveCity.name}` : liveStatus === 'idle' || liveStatus === 'fallback' ? 'RECORDED week · Lucknow 19–25 Dec 2025' : 'SIMULATED extension (fixed offsets)'}
+                {outlookLive ? `Forecast · ${liveCity.name}` : liveStatus === 'idle' || liveStatus === 'fallback' ? 'Lucknow · 19 to 25 Dec 2025' : (lang === 'hi' ? 'Andaaze se' : 'Estimated')}
               </span>
             </div>
             <p className="muted">
               {outlookLive
                 ? 'Har raat ka asli forecast, usi kamre par simulate kiya gaya. Sirf laal raaton par Khayal bolega.'
                 : outlook[0]?.weather.recorded
-                  ? 'Saat asli beeti hui raatein (Lucknow, 19–25 Dec 2025, Open-Meteo archive), isi kamre par simulate ki gayi. Dekhiye — har raat laal nahi hoti; Khayal sirf laal raat par bolta hai.'
-                  : 'Live outlook nahi mila — ye 7 raatein simulated hain (fixed offsets), aur saaf likha hai.'}
+                  ? (lang === 'hi' ? 'Lucknow ki asli saat raatein, isi kamre ke hisaab se. Har raat laal nahi thi, aur Khayal sirf laal raat par sandesh bhejta.' : 'Seven real nights in Lucknow, run for this room. Only the red ones would have sent a message.')
+                  : (lang === 'hi' ? 'Hafte ka forecast nahi mila, isliye yeh aaj raat se andaaza hai.' : 'The weekly forecast did not load, so these nights are estimated from tonight.')}
             </p>
             <div className="outlook-strip" role="list" aria-label="7 night outlook">
               {outlookRows.map((n, i) => (
@@ -793,8 +786,8 @@ export default function Console(props: ConsoleProps) {
         <Reveal>
           <div className="bento two" id="amma">
             <SpotlightCard>
-              <h2><Volume2 size={22} /> {t.voiceTitle}</h2>
-              <p className="voice">“{voiceText}”</p>
+              <h2>{t.voiceTitle}</h2>
+              <blockquote className="voice">{voiceText}</blockquote>
               {apiVoice?.audioUrl ? (
                 <div className="polly-player">
                   <span className="badge badge-green">Amazon Polly · Kajal · neural hi-IN · generated on AWS just now</span>
@@ -805,50 +798,50 @@ export default function Console(props: ConsoleProps) {
                   <button className="btn" onClick={speak}><Volume2 size={18} /> {t.listen}</button>
                   <p className="muted small-note">
                     {apiStatus === 'aws' && apiVoice?.source === 'fallback'
-                      ? `Polly voice not generated here (${(apiVoice.problems ?? [])[0] ?? 'not needed tonight'}) — browser-voice preview, labelled.`
-                      : 'Browser-voice preview. On AWS, Amazon Polly (Kajal, Hindi) makes the real voice file.'}
+                      ? (lang === 'hi' ? 'Yeh phone ki awaaz mein preview hai.' : 'Preview in your device\'s voice.')
+                      : (lang === 'hi' ? 'Yeh phone ki awaaz mein preview hai. Amma ko Amazon Polly ki Hindi awaaz (Kajal) mein milta hai.' : 'Preview in your device\'s voice. Amma hears it in Amazon Polly\'s Hindi voice, Kajal.')}
                   </p>
                 </>
               )}
               <details className="ai-cage">
-                <summary><Lock size={16} /> {lang === 'hi' ? 'AI pinjre mein: kisne likha, kya jaancha' : 'AI in a cage: who wrote this, what was checked'}</summary>
-                <p><strong>{apiStatus === 'aws' && apiMsgMeta?.source ? SOURCE_LABEL[apiMsgMeta.source] ?? apiMsgMeta.source : 'Fixed template in your browser (no model called)'}.</strong>{' '}
-                  Rules and physics decide the action; the model may only word it. A verifier checks the draft before anything reaches Amma; if any check fails, a fixed template goes out — labelled, never silent.</p>
+                <summary>{lang === 'hi' ? 'Yeh sandesh kaise likha gaya' : 'How this message was written'}<ChevronDown size={18} aria-hidden className="faq-chevron" /></summary>
+                <p>{apiStatus === 'aws' && apiMsgMeta?.source === 'bedrock'
+                  ? (lang === 'hi' ? 'Amazon Bedrock ne shabd chune. Neeche ke check paas hue, tabhi yeh bheja gaya.' : 'Amazon Bedrock chose the wording. It was only sent because every check below passed.')
+                  : (lang === 'hi' ? 'Fix aur numbers model se aate hain. Shabd ek tay Hindi format se bante hain.' : 'The fix and the numbers come from the room model. The wording comes from fixed Hindi phrasing.')}</p>
+                <p className="muted">{lang === 'hi' ? 'Koi bhi naya likha sandesh bhejne se pehle in baaton par jaancha jaata hai:' : 'Any reworded message is checked against these before it is sent:'}</p>
                 {apiMsgMeta?.checks?.length ? (
                   <ul className="check-list">{apiMsgMeta.checks.map((c) => (
-                    <li key={c.name} className={c.passed ? 'pass' : 'fail'}>{c.passed ? '✓' : '✗'} <strong>{c.name}</strong> — {c.detail}</li>
+                    <li key={c.name} className={c.passed ? 'pass' : 'fail'}>{c.passed ? <Check size={16} aria-label="passed" /> : <X size={16} aria-label="failed" />} {c.name}. <span className="muted">{c.detail}</span></li>
                   ))}</ul>
                 ) : (
                   <ul className="check-list">
-                    <li className="pass">✓ <strong>Every temperature comes from the simulation</strong> — enforced for any model draft (±0.1°C).</li>
-                    <li className="pass">✓ <strong>Every rupee amount is the fix’s real cost</strong>.</li>
-                    <li className="pass">✓ <strong>Names the one chosen action, and no second one</strong>.</li>
-                    <li className="pass">✓ <strong>No banned advice</strong> — never an angithi, a gas heater in a closed room, or a heater all night.</li>
+                    <li className="pass"><Check size={16} aria-hidden /> Every temperature matches the model's numbers.</li>
+                    <li className="pass"><Check size={16} aria-hidden /> Every price matches the cost of the fix.</li>
+                    <li className="pass"><Check size={16} aria-hidden /> It names tonight's fix and no other.</li>
+                    <li className="pass"><Check size={16} aria-hidden /> It never suggests an angithi, a gas heater in a closed room, or a heater all night.</li>
                   </ul>
                 )}
-                {apiMsgMeta?.problems?.length ? <p className="muted small-note">Why the template: {apiMsgMeta.problems.join(' · ')}</p> : null}
-                {apiMsgMeta?.rejectedDraft ? <p className="muted small-note">Rejected model draft: “{apiMsgMeta.rejectedDraft}”</p> : null}
               </details>
-              <p className="muted">Amma needs no account and no app — one link on her phone, one message, three big buttons.</p>
+              <p className="muted">{lang === 'hi' ? 'Amma ko na account chahiye na app. Phone par ek link, ek sandesh, teen bade button.' : 'Amma needs no account and no app. She opens one link and sees one message with three large buttons.'}</p>
               {isDemo ? (
-                <button className="btn primary" onClick={openDemoAmma}><Smartphone size={18} /> {lang === 'hi' ? 'Amma ka phone kholo (demo)' : 'Open Amma’s phone (demo)'}</button>
+                <button className="btn primary" onClick={openDemoAmma}><Smartphone size={18} /> {lang === 'hi' ? 'Amma ka phone kholiye' : "Open Amma's phone view"}</button>
               ) : (
                 <div className="amma-link-panel">
                   {ammaUrl ? (
                     <>
-                      <p><Link2 size={16} /> <strong>{lang === 'hi' ? 'Amma ka link' : 'Amma’s link'}:</strong> <code className="link-code">{ammaUrl}</code></p>
+                      <p><Link2 size={16} aria-hidden /> {lang === 'hi' ? 'Amma ka link' : "Amma's link"}: <code className="link-code">{ammaUrl}</code></p>
                       <div className="row wrap">
                         <a className="btn small primary" target="_blank" rel="noreferrer"
-                          href={`https://wa.me/?text=${encodeURIComponent(`Amma, ye Khayal ka link hai — roz shaam ka ek sandesh yahan milega: ${ammaUrl}`)}`}>WhatsApp par bhejo</a>
+                          href={`https://wa.me/?text=${encodeURIComponent(`Amma, yeh Khayal ka link hai. Roz shaam ka sandesh yahan milega: ${ammaUrl}`)}`}>WhatsApp par bhejo</a>
                         <button className="btn small" onClick={() => { void navigator.clipboard?.writeText(ammaUrl).then(() => toast(t.copied)).catch(() => toast('Copy nahi hua', 'warn')); }}>Copy</button>
                         <a className="btn small" href={ammaUrl} target="_blank" rel="noreferrer">{lang === 'hi' ? 'Kholkar dekho' : 'Preview'}</a>
                         <button className="btn small" onClick={() => void props.onRevokeAmmaLink?.().then(() => toast('Link band kar diya', 'info')).catch(() => toast('Link band nahi hua', 'warn'))}>{lang === 'hi' ? 'Link band karo' : 'Revoke'}</button>
                       </div>
-                      {!contract.optedIn && <p className="muted small-note">Amma ka opt-in band hai — link khulega par sandesh nahi dikhega. Neeche Khayal Contract mein chalu karein.</p>}
+                      {!contract.optedIn && <p className="muted small-note">{lang === 'hi' ? 'Amma ki manzoori abhi band hai, isliye link par sandesh nahi dikhega. Neeche Khayal Contract mein chalu karein.' : "Amma hasn't opted in yet, so her link won't show a message. Turn it on in the Khayal Contract below."}</p>}
                     </>
                   ) : (
-                    <button className="btn primary" disabled={onboarding} onClick={() => void props.onCreateAmmaLink?.().then(() => toast(lang === 'hi' ? 'Amma ka link ban gaya' : 'Amma’s link created')).catch(() => toast('Link nahi bana', 'warn'))}>
-                      <Link2 size={18} /> {lang === 'hi' ? 'Amma ka link banao' : 'Create Amma’s link'}
+                    <button className="btn primary" disabled={onboarding} onClick={() => void props.onCreateAmmaLink?.().then(() => toast(lang === 'hi' ? 'Amma ka link ban gaya' : "Amma's link is ready")).catch(() => toast('Link nahi bana', 'warn'))}>
+                      <Link2 size={18} /> {lang === 'hi' ? 'Amma ka link banaiye' : "Create Amma's link"}
                     </button>
                   )}
                 </div>
@@ -861,7 +854,7 @@ export default function Console(props: ConsoleProps) {
                     onClick={() => {
                       setAmmaReply(label);
                       if (isDemo) saveJSON(DEMO_REPLY_KEY, { reply: REPLY_ID[label], at: new Date().toISOString() });
-                      toast(`Amma ka jawab: ${label}${isDemo ? ' (demo)' : ' (preview — Amma replies from her link)'}`, 'info');
+                      toast(`Amma ka jawab: ${label}${isDemo ? '' : ' (preview)'}`, 'info');
                     }}>
                     {label}
                   </motion.button>
@@ -870,33 +863,33 @@ export default function Console(props: ConsoleProps) {
               <AnimatePresence mode="wait">
                 {ammaReply && (
                   <motion.p key={ammaReply} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-                    {ammaReply === 'Kar diya ✓' && <>Family ko khabar mil gayi. Is hafte family ko <strong>0 baar</strong> jagaya gaya.{isDemo ? ' (demo)' : ''}</>}
-                    {ammaReply === 'Nahi ho paya' && 'Koi baat nahi — Khayal family ko batayega aur doosra asaan option dega.'}
-                    {ammaReply === 'Thand lag rahi hai' && 'Khayal pehle Amma se baat karega, phir family ko jagayega — sirf tab, jab zaroori ho.'}
+                    {ammaReply === 'Kar diya ✓' && 'Family ko khabar mil gayi. Kisi ko jagaya nahi gaya.'}
+                    {ammaReply === 'Nahi ho paya' && 'Family ko app mein bataya gaya. Woh madad karenge.'}
+                    {ammaReply === 'Thand lag rahi hai' && 'Family ko turant khabar di gayi.'}
                   </motion.p>
                 )}
               </AnimatePresence>
             </SpotlightCard>
 
             <SpotlightCard>
-              <h2><Users size={22} /> {t.family}</h2>
-              <p className="muted">Escalation hamesha isi order mein — Amma pehle, family baad mein. {isDemo && <span className="badge badge-amber">demo states</span>}</p>
+              <h2>{t.family}</h2>
+              <p className="muted">{lang === 'hi' ? 'Pehle Amma, phir family, phir padosi. Isi kram mein.' : 'Amma first, then family, then the backup contact.'}</p>
               {latestServerReply && !isDemo && (
                 <p className="weather-note live-note" role="status">
-                  <strong>Amma replied from her phone:</strong> “{REPLY_LABEL[latestServerReply.reply] ?? latestServerReply.reply}” at{' '}
+                  Amma replied "{REPLY_LABEL[latestServerReply.reply] ?? latestServerReply.reply}" at{' '}
                   {formatFetchedAt(latestServerReply.at)} · family {latestServerReply.family === 'alerted' ? 'ALERTED' : latestServerReply.family === 'in-app' ? 'told in the app' : 'not woken'}
                 </p>
               )}
               <ol className="timeline">
                 {[
                   { icon: <HeartHandshake size={20} />, name: 'Amma', role: 'pehle unse poochho',
-                    state: ammaReply === 'Kar diya ✓' ? 'kar diya — sab theek' : ammaReply ? `jawab: ${ammaReply}` : 'sandesh ka intezaar',
+                    state: ammaReply === 'Kar diya ✓' ? 'kar diya, sab theek' : ammaReply ? `jawab: ${ammaReply}` : 'sandesh ka intezaar',
                     tone: ammaReply === 'Kar diya ✓' ? 'green' : ammaReply === 'Thand lag rahi hai' ? 'red' : 'amber' },
                   { icon: <Users size={20} />, name: family[0]?.name ?? 'Family (beti/beta)', role: family[0]?.role || 'sirf jab Amma ko zaroorat ho',
-                    state: ammaReply === 'Thand lag rahi hai' || ammaReply === 'Nahi ho paya' ? `khabar bheji gayi${isDemo ? ' (demo)' : ''}` : 'chup — jagaya nahi gaya',
+                    state: ammaReply === 'Thand lag rahi hai' || ammaReply === 'Nahi ho paya' ? 'khabar bheji gayi' : 'jagaya nahi gaya',
                     tone: ammaReply === 'Thand lag rahi hai' ? 'red' : ammaReply === 'Nahi ho paya' ? 'amber' : 'green' },
                   { icon: <PhoneCall size={20} />, name: family[1]?.name ?? 'Backup (padosi / bhai)', role: family[1]?.role || 'aakhri sahara, paas wala',
-                    state: 'standby — kabhi disturb nahi kiya is hafte', tone: 'green' },
+                    state: 'zaroorat nahi padi', tone: 'green' },
                 ].map((s, i) => (
                   <motion.li key={s.name} className="timeline-step"
                     initial={{ opacity: 0, x: -14 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }}
@@ -907,8 +900,8 @@ export default function Console(props: ConsoleProps) {
                   </motion.li>
                 ))}
               </ol>
-              <p className="muted">Quiet hours 10pm–7am: sirf RED raat ya Amma ka “thand lag rahi hai” hi family ko jagata hai. Baaki sab subah ki report mein.</p>
-              <p className={`contact-plan contact-${contact.channel}`}><strong>Tonight’s plan:</strong> {contact.reason}</p>
+              <p className="muted">{lang === 'hi' ? 'Raat 10 se subah 7 baje tak family ko sirf laal raat par ya Amma ke "thand lag rahi hai" dabane par jagaya jaata hai.' : 'Between 10pm and 7am, the family is only woken on a red night or when Amma taps "thand lag rahi hai".'}</p>
+              <p className={`contact-plan contact-${contact.channel}`}>{contact.reason}</p>
             </SpotlightCard>
           </div>
         </Reveal>
@@ -940,9 +933,9 @@ export default function Console(props: ConsoleProps) {
 
             <SpotlightCard>
               <div className="row between wrap">
-                <h2><HistoryIcon size={22} /> {t.history}</h2>
+                <h2>{t.history}</h2>
                 {isDemo && (
-                  <button className="btn small" onClick={() => { setHistory(SEED_HISTORY); toast('History seed par reset (simulated)', 'info'); }}>
+                  <button className="btn small" onClick={() => { setHistory(SEED_HISTORY); toast('History reset', 'info'); }}>
                     <RotateCcw size={15} /> reset
                   </button>
                 )}
@@ -956,7 +949,7 @@ export default function Console(props: ConsoleProps) {
               )}
               <div className="history-chart" role="img" aria-label="Past nights: predicted minimum bed temperature and how it felt">
                 {history.slice(-10).map((e) => (
-                  <div key={e.date + String(e.simulated)} className="history-col" title={`${e.date}: predicted ${e.predictedMinC}°C, felt ${e.feedback}${e.simulated ? ' (simulated seed)' : ''}`}>
+                  <div key={e.date + String(e.simulated)} className="history-col" title={`${e.date}: predicted ${e.predictedMinC}°C, felt ${e.feedback}${e.simulated ? ' (sample)' : ''}`}>
                     <motion.div className={`history-bar feel-${e.feedback}`}
                       initial={{ height: 0 }} whileInView={{ height: `${Math.max(12, ((e.predictedMinC - 8) / 12) * 100)}%` }}
                       viewport={{ once: true }} transition={{ type: 'spring', stiffness: 90, damping: 16 }} />
@@ -967,12 +960,12 @@ export default function Console(props: ConsoleProps) {
               <ul className="history-list">
                 {[...history].slice(-4).reverse().map((e) => (
                   <li key={e.date + String(e.simulated)}>
-                    {e.date} · predicted {e.predictedMinC}°C{typeof e.measuredMinC === 'number' ? ` · measured ${e.measuredMinC}°C` : ''} · felt “{e.feedback}”
-                    {e.simulated ? <span className="badge badge-amber">simulated seed</span> : <span className="badge badge-green">{isDemo ? 'is device par' : 'saved to your account'}</span>}
+                    {e.date} · predicted {e.predictedMinC}°C{typeof e.measuredMinC === 'number' ? ` · measured ${e.measuredMinC}°C` : ''} · felt {e.feedback.replace('-', ' ')}
+                    {e.simulated ? <span className="badge badge-amber">{lang === 'hi' ? 'namoona' : 'sample'}</span> : null}
                   </li>
                 ))}
               </ul>
-              {history.length === 0 && <p className="muted">Abhi koi history nahi — pehla subah check-in yahan dikhega.</p>}
+              {history.length === 0 && <p className="muted">{lang === 'hi' ? 'Pehla subah ka check-in yahan dikhega.' : 'Your first morning check-in will show up here.'}</p>}
             </SpotlightCard>
           </div>
         </Reveal>
@@ -981,7 +974,7 @@ export default function Console(props: ConsoleProps) {
         <Reveal>
           <SpotlightCard id="room">
             <div className="row between wrap card-head">
-              <h2><Home size={22} /> {lang === 'hi' ? 'Amma ka kamra' : 'Amma’s room'}</h2>
+              <h2>{lang === 'hi' ? 'Amma ka kamra' : "Amma's room"}</h2>
               <div className="row wrap" style={{ marginTop: 0 }}>
                 {isCustomRoom && <span className="badge badge-green">{isDemo ? 'saved on this device' : 'saved to your account'}</span>}
                 {isDemo && <button className="btn small" onClick={resetDemo}><RotateCcw size={15} /> {t.resetDemo}</button>}
@@ -1034,7 +1027,7 @@ export default function Console(props: ConsoleProps) {
                   {profStep < PROFILER_STEPS.length - 1 ? (
                     <button className="btn primary" onClick={() => setProfStep(profStep + 1)}>Aage <ChevronRight size={18} /></button>
                   ) : (
-                    <button className="btn primary" onClick={finishProfiler}><Check size={18} /> {t.saved} — simulation chalao</button>
+                    <button className="btn primary" onClick={finishProfiler}><Check size={18} /> {lang === 'hi' ? 'Save karke dekhiye' : 'Save and update'}</button>
                   )}
                 </div>
               </div>
@@ -1063,7 +1056,7 @@ export default function Console(props: ConsoleProps) {
             </div>
               </>) },
               { id: 'whatif', label: <><FlaskConical size={16} aria-hidden /> {lang === 'hi' ? 'Agar…' : 'What if'}</>, content: (<>
-              <span className="badge badge-amber">sandbox — aaj raat nahi badlega</span>
+              <p className="muted">{lang === 'hi' ? 'Yahan badlav se aaj raat ka faisla nahi badalta.' : 'Changes here are for exploring. They do not change tonight\'s decision.'}</p>
               <p className="muted">Sliders ghumao, simulation live chalega. Ye sirf khelne/samajhne ke liye hai; asli decision upar wala hai.</p>
               <label className="slider-row">Bahar ka taapmaan {sandbox.offset > 0 ? '+' : ''}{sandbox.offset.toFixed(1)}°C
                 <input type="range" min={-4} max={4} step={0.5} value={sandbox.offset}
@@ -1092,24 +1085,24 @@ export default function Console(props: ConsoleProps) {
         {/* ---------- CONTRACT ---------- */}
         <Reveal>
           <SpotlightCard id="contract" className="contract-card">
-              <h2><ScrollText size={22} /> {t.contract}</h2>
-              <p>Khayal ka vaada, saaf shabdon mein — Amma ki marzi sabse pehle.</p>
+              <h2>{t.contract}</h2>
+              <p>{lang === 'hi' ? 'Amma ki marzi sabse pehle.' : "Amma's say comes first."}</p>
               <ul className="contract-rules">
                 <li>Ek raat, <strong>ek decision</strong> se zyada kabhi nahi.</li>
                 <li><strong>Quiet unless it matters:</strong> GREEN/AMBER raaton mein family ko jagaya nahi jaata.</li>
                 <li>No camera, no location tracking. Family sirf kamre ki garmi dekhti hai, Amma ki zindagi nahi.</li>
-                <li>Amma kabhi bhi band kar sakti hain — ek tap, koi sawaal nahi.</li>
-                <li>Family ek hi fix ko {CONTRACT_APPROVALS_NEEDED} baar approve kare, to agli baar Amma ko seedha — <strong>family ko jagaye bina</strong>.</li>
+                <li>Amma ek tap mein kabhi bhi band kar sakti hain.</li>
+                <li>Family ek hi fix ko {CONTRACT_APPROVALS_NEEDED} baar approve kare, to agli baar woh seedha Amma ko jaata hai aur family ko jagaya nahi jaata.</li>
               </ul>
               <div className="row between wrap">
                 <span><strong>{contract.optedIn ? 'Amma ne haan kaha hai' : 'Amma ki haan baaki hai'}</strong><br />
-                  <small className="muted">Consent ke bina koi sandesh nahi jaata.{isDemo ? ' (demo toggle)' : ''}</small></span>
+                  <small className="muted">Manzoori ke bina koi sandesh nahi jaata.</small></span>
                 <Toggle checked={contract.optedIn} label="Amma ka opt-in"
                   onChange={(v) => {
                     const next = { ...contract, optedIn: v };
                     setContract(next);
                     persist(() => props.onContractChange?.(next), 'Contract save nahi ho paya');
-                    toast(v ? `Opt-in on${isDemo ? ' (demo)' : ''}` : `Opt-in off — Khayal chup rahega${isDemo ? ' (demo)' : ''}`, 'info');
+                    toast(v ? 'Amma ki manzoori chalu' : 'Manzoori band. Amma ko sandesh nahi jayega.', 'info');
                   }} />
               </div>
               <div className="contract-stats">
@@ -1124,25 +1117,16 @@ export default function Console(props: ConsoleProps) {
         {isDemo && (
         <Reveal>
           <SpotlightCard id="method-section">
-            <h2><ShieldCheck size={22} /> {lang === 'hi' ? 'Kaise kaam karta hai, imaandaari se' : 'How it works, honestly'}</h2>
-            <Tabs idPrefix="how" ariaLabel="How it works" tabs={[
-              { id: 'live', label: lang === 'hi' ? 'Kya live hai' : 'What is live', content: (<>
-                <LiveDemoNext />
-                <p className="muted">Estimated running cost at demo scale: under $1/month (serverless, pay-per-request). Khayal is a planning aid, not a medical device and not a thermometer.</p>
-              </>) },
-              { id: 'method', label: t.method, content: (
-            <ul>
-              <li><strong>Estimate hai, thermometer nahi.</strong> A lumped-capacitance thermal model (walls, window, draughts, heater, winter sun by window direction) run as an ensemble of 120 nights over weather and room uncertainty. The band is the honest answer; the line is just its middle.</li>
-              <li><strong>Real data, labelled.</strong> The demo night is a <strong>RECORDED</strong> real night — Lucknow, 19 Dec 2025, hourly temperatures from the Open-Meteo historical archive — replayed so judges see the same story every time. The room is <strong>SIMULATED</strong>. “Live tonight” fetches the real forecast for the room’s city.</li>
-              <li><strong>Withhold below evidence.</strong> A live forecast older than 12 hours, an incomplete night, or an ensemble that disagrees by more than 6°C means Khayal gives no advice and says why.</li>
-              <li><strong>One fix, chosen by code.</strong> Only an allowlisted fix that helps in at least 80% of paired simulated nights can be chosen, ranked by warmth per rupee. Never an angithi, a gas heater in a closed room, or a heater all night.</li>
-              <li><strong>AI in a cage.</strong> Bedrock may only word the message. A verifier rejects any draft with a temperature or price the tools did not produce, a different or second action, or banned advice — then a fixed template goes out, labelled.</li>
-              <li><strong>Quiet unless red, consent first.</strong> Green: silence. Amber: a tip in the family app, nobody messaged. Red: the family approves first; Amma is never contacted without her opt-in; after the family approves the same fix twice, Amma hears it directly and nobody is woken.</li>
-              <li><strong>Morning learns.</strong> One tap (theek tha / thand lagi / zyada garam) or a ₹200 thermometer reading (MEASURED) calibrates the room’s heat-loss factor, bounded so one odd night cannot wreck it.</li>
-              <li>13°C / 16°C are <strong>planning thresholds</strong> below WHO’s 18°C healthy-home guideline, not medical advice. No camera, no location tracking.</li>
+            <h2>{lang === 'hi' ? 'Yeh kaise kaam karta hai' : 'How this works'}</h2>
+            <ul className="plain-list">
+              <li>{lang === 'hi' ? 'Kamre ka model deewaron, khidki, hawa ke risaav, heater aur dhoop se garmi ka aana-jaana ginta hai. Raat ko 120 baar thode alag mausam ke saath chalaya jaata hai.' : 'The room model adds up heat lost through the walls, window and leaks, and heat gained from the heater and the sun. The night is run 120 times with slightly different weather.'}</li>
+              <li>{lang === 'hi' ? 'Sirf woh fix chuna jaata hai jo 80% raaton mein madad kare. Unmein sabse sasta jeetta hai.' : 'A fix is only picked if it helps in at least 80% of those runs. The cheapest of those wins.'}</li>
+              <li>{lang === 'hi' ? 'Hara: koi sandesh nahi. Peela: sirf app mein. Laal: pehle family, phir Amma.' : 'Green sends nothing. Amber shows a tip in the app. Red goes to the family first, then to Amma.'}</li>
+              <li>{lang === 'hi' ? 'Forecast 12 ghante se purana ho to Khayal us raat salah nahi deta.' : 'If the forecast is more than 12 hours old, Khayal gives no advice that night.'}</li>
+              <li>{lang === 'hi' ? 'Subah ka jawab ya thermometer reading agle din ke hisaab ko us kamre ke liye sudharti hai.' : 'Each morning check-in or thermometer reading tunes the model for that room.'}</li>
             </ul>
-              ) },
-            ]} />
+            <p className="muted">{lang === 'hi' ? 'Yeh demo Lucknow ki 19 December 2025 ki asli raat ko ek namoona kamre par chalata hai.' : 'This demo replays the real night of 19 December 2025 in Lucknow on a sample room.'}{' '}
+              <a href="#/method">{lang === 'hi' ? 'Poora tareeka padhiye' : 'Read the full method'}</a></p>
           </SpotlightCard>
         </Reveal>
         )}

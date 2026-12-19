@@ -1,46 +1,39 @@
-# One room, one night, one ₹150 fix: building Khayal on AWS
+# One room, one night, one ₹150 fix
 
-*Draft for AWS Builder Center (Winter Hacks blog track).*
+My mother's room in Lucknow has a north window that never quite shuts. Every
+December I check the forecast from Bengaluru, and it never answers what I want
+to know: how cold will it be at her bed tonight, and is there one small thing
+that would help?
 
-My mother's room in Lucknow has a north window that never quite closes. Every
-December I check the city forecast from Bengaluru, and it never tells me what I
-actually want to know: **how cold will it be at her bed tonight, and is there
-one small thing that would fix it?**
+That question became Khayal (ख़याल, "care").
 
-That question became Khayal (ख़याल, "care"). It is a winter simulation of one
-room that works out the night ahead and speaks only when it matters.
+## Starting from a real night
+The demo replays 19 December 2025 in Lucknow, using the hourly temperatures
+recorded that night. In a top-floor room with a draughty north window, the
+model puts the bed at 12.2°C at the coldest hour. Sealing the window gap with
+₹150 of foam tape brings it up by about 1.2°C. I ran every cold night of that
+winter through the model and it picked the same fix each time, which I found
+reassuring.
 
-## A real night, not a made-up one
-My first demo used a made-up night. Then I noticed that the strongest past
-winners never did that: Vayu replayed real recorded days. So Khayal's demo now
-replays **19 December 2025 in Lucknow**, exactly one year before the hackathon,
-using hourly temperatures from the Open-Meteo archive. That night the model
-gives Amma's simulated room 12.2°C at the bed. It is RED, and sealing the window
-gap with ₹150 of foam tape adds about 1.2°C. Every night of that recorded week
-picks the same fix, which was the reassuring part.
+## The model makes the decision
+The room model is plain TypeScript. It adds up heat lost through the walls,
+window and leaks, and heat gained from the heater and the sun, then runs the
+night 120 times with slightly different weather. A fix is only suggested if it
+helps in at least 80% of those runs. Messages use fixed Hindi phrasing. Amazon
+Bedrock can reword them, but a checker compares every number and the suggested
+action with the model before anything is sent.
 
-## Physics first, AI in a cage
-The engine is plain TypeScript with no cloud imports. It models the room's
-heat loss, sun gain by window direction, draughts and the gap between the bed
-and the room, and runs 120 versions of the night. It picks a fix only if the
-fix helps in at least 80% of them. Bedrock only *words* the message, and a
-verifier rejects any draft that invents a temperature, a price, or a second
-action. My AWS project is too new for Bedrock right now, so the labelled template
-goes out, and the UI says so.
+## Amma doesn't use an app
+She gets one link. It shows tonight's message, plays it in Amazon Polly's Hindi
+voice, and has three large buttons. Her tap is saved to DynamoDB and shows up in
+the family app. If she hasn't opted in, the page shows nothing.
 
-## Amma never opens an app
-Amma gets one link, which is a revocable random token. It shows one message in
-Amazon Polly's Hindi voice and three huge buttons. Her tap goes into DynamoDB and
-shows up in the family app. Without her opt-in, her page shows nothing.
+## Serving it over HTTPS
+CloudFront wasn't available on my AWS account yet, so a small Lambda serves the
+built app through API Gateway, which already has HTTPS. It's about sixty lines.
 
-## When CloudFront said no
-CloudFront was denied on my new account. Instead of shipping a "Not secure" HTTP
-site, a 60-line Lambda serves the built app through API Gateway, which already
-has HTTPS.
-
-## What I'd do next
-WhatsApp delivery (DLT registration), escalation through Step Functions when
-Amma doesn't reply, and a few rooms with real thermometers to validate the
-model.
+## Next
+WhatsApp delivery so Amma doesn't need to open a link, and a few rooms with
+thermometers to compare the model against.
 
 *Door rehkar bhi, Amma ka khayal.*

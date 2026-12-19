@@ -15,7 +15,7 @@
     "id": "demo-amma-lucknow",
     "initialIndoorC": 19,
     "insulation": "poor",
-    "label": "Amma ka kamra, Lucknow (SIMULATED demo room)",
+    "label": "Amma ka kamra, Lucknow",
     "language": "hinglish",
     "parentName": "Amma",
     "roomLengthM": 3.6,

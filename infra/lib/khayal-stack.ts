@@ -18,7 +18,7 @@ import * as tasks from 'aws-cdk-lib/aws-stepfunctions-tasks';
 import type { Construct } from 'constructs';
 
 /**
- * Khayal stack — deployed to ap-southeast-2 (KhayalStack, 18 Dec 2026);
+ * Khayal stack, deployed to ap-southeast-2 (KhayalStack, 18 Dec 2026);
  * see infra/README.md for the exact commands.
  *
  * Region: ap-southeast-2 (Sydney), the project's selected Region under the
@@ -30,12 +30,12 @@ import type { Construct } from 'constructs';
  * Still to smoke-test live after deploy: one Nova Lite Converse call and
  * one Kajal synthesis (model access may need enabling in the Bedrock
  * console first). The handler's verifier + labelled template/text
- * fallbacks cover either failing — never a silent fallback.
+ * fallbacks cover either failing, never a silent fallback.
  *
  * Frontend hosting: CloudFront was denied on this brand-new project
  * ("account must be verified"), so the app is served over HTTPS by API
  * Gateway + a small site Lambda that reads the built app from the site
- * bucket (WristHeat's pattern) — same origin as the API, no fake HTTPS.
+ * bucket (WristHeat's pattern), same origin as the API, no fake HTTPS.
  * The S3 website endpoint stays as a plain-HTTP mirror. The bucket is synced
  * from frontend/dist via scripts/deploy-frontend.sh (kept out of CDK so
  * synth never depends on a frontend build existing).
@@ -47,7 +47,7 @@ export class KhayalStack extends cdk.Stack {
     const backendDir = join(here, '..', '..', 'backend');
 
     // Room facts, consent rules, nightly runs (idempotent: PK roomId, SK date),
-    // confirmations, calibration history, audit log — single table.
+    // confirmations, calibration history, audit log, single table.
     const table = new dynamodb.Table(this, 'KhayalTable', {
       partitionKey: { name: 'pk', type: dynamodb.AttributeType.STRING },
       sortKey: { name: 'sk', type: dynamodb.AttributeType.STRING },
@@ -207,7 +207,7 @@ export class KhayalStack extends cdk.Stack {
     }
 
     // Escalation chain (Amma -> wait -> family -> backup) as a state machine.
-    // Honest status: deployed, but no route starts it yet — tonight's
+    // Honest status: deployed, but no route starts it yet, tonight's
     // escalation is Amma's one-tap reply recorded in-app (POST /amma/{token}/reply).
     // SMS/WhatsApp delivery for Indian numbers is the step that would start it.
     const notify = (id: string, step: string) => new tasks.LambdaInvoke(this, id, {

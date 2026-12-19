@@ -1,4 +1,4 @@
-/* Khayal design system — Accessible & Ethical + Soft UI Evolution (Senior Care).
+/* Khayal design system, Accessible & Ethical + Soft UI Evolution (Senior Care).
    Deep winter-night indigo, warm marigold/amber, cream, razai patchwork accents.
    Large type (>=17px base), huge touch targets, high contrast, mobile-first. */
 :root {
@@ -585,3 +585,87 @@ main { padding-top: 4px; }
 }
 .tab { flex: 1 1 0; justify-content: center; min-width: 0; }
 @media (max-width: 560px) { .tab { padding: 12px 6px; font-size: .92rem; gap: 5px; } }
+
+/* =====================================================================
+   Calm pass: remove template tropes (cursor glow, gradient pills, halos,
+   all-caps kickers, icon-per-heading) and style the rewritten pages.
+   ===================================================================== */
+.spotlight::after { display: none; }
+.card, .verdict-card, .glow-card { background: var(--card); border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(8,5,22,.18), 0 10px 30px rgba(8,5,22,.22); }
+.glow-card { border-color: #e7cfa3; }
+.seg-pill, .section-pill { background: var(--amber); }
+.verdict-hero { background: var(--card); box-shadow: 0 1px 2px rgba(8,5,22,.2), 0 18px 44px rgba(8,5,22,.35); }
+.verdict-hero::after { display: none; }
+.verdict-hero::before { height: 5px; }
+.verdict-hero.risk-red::before { background: var(--risk-red); }
+.verdict-hero.risk-amber::before, .verdict-hero.risk-withheld::before { background: var(--risk-amber); }
+.verdict-kicker { text-transform: none; letter-spacing: 0; font-size: .95rem; font-weight: 700; color: var(--muted); }
+.chip { letter-spacing: 0; font-weight: 700; font-size: .82rem; }
+.eyebrow { text-transform: none; letter-spacing: 0; font-size: .95rem; }
+.demo-tag { display: inline-block; margin: 0 0 4px; padding: 4px 12px; border-radius: 999px; background: rgba(233, 180, 76, .16); color: var(--amber); font-weight: 700; font-size: .9rem; }
+.btn { border-width: 1.5px; border-radius: 12px; }
+.btn.primary { box-shadow: 0 1px 0 rgba(255,255,255,.15) inset; }
+.btn:hover { box-shadow: none; }
+.btn.primary:hover { background: #8f2231; }
+.voice { margin: 0 0 14px; font-family: var(--font-display); font-style: normal; font-size: 1.25rem; line-height: 1.55; background: #f6ecd6; border-left: 4px solid var(--amber); border-radius: 0 12px 12px 0; padding: 16px 18px; }
+.check-list li { display: flex; gap: 8px; align-items: flex-start; }
+.check-list li svg { flex: none; margin-top: 4px; }
+.check-list li.pass svg { color: var(--risk-green); }
+.check-list li.fail svg { color: var(--risk-red); }
+.ai-cage summary, .faq summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ai-cage summary::-webkit-details-marker, .faq summary::-webkit-details-marker { display: none; }
+.faq-chevron { flex: none; transition: transform .25s var(--ease-out); }
+details[open] > summary .faq-chevron { transform: rotate(180deg); }
+.plain-list { padding-left: 20px; }
+.plain-list li { margin: 8px 0; }
+.loading-label { color: var(--cream); font-weight: 600; }
+
+/* ---------- landing ---------- */
+.landing-hero h1 { font-size: clamp(2.4rem, 6vw, 4rem); line-height: 1.05; letter-spacing: -0.015em; margin: 0 0 18px; }
+.lede { font-size: 1.15rem; line-height: 1.65; color: #e9dfc9; max-width: 600px; margin: 0; }
+.page .lede { margin: 4px 0 22px; }
+.hero-lang { margin-top: 20px; }
+.hero-ctas .btn svg { transition: transform .2s var(--ease-out); }
+.hero-ctas .btn:hover svg { transform: translateX(3px); }
+.verdict-card { border-radius: 22px; padding: 24px; }
+.verdict-card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.verdict-card-when { color: var(--muted); font-size: .9rem; font-weight: 600; }
+.verdict-card .verdict-temp { margin: 18px 0 14px; }
+.verdict-card .verdict-temp span { display: grid; color: var(--ink); font-weight: 600; }
+.verdict-fix { background: #f6ecd6; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+.verdict-fix-label { margin: 0; font-size: .88rem; font-weight: 700; color: var(--muted); }
+.verdict-fix-title { margin: 4px 0; font-family: var(--font-display); font-size: 1.3rem; line-height: 1.25; }
+.verdict-fix-meta { margin: 0; font-weight: 700; color: var(--risk-red); }
+.text-link { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-weight: 700; text-decoration: none; min-height: 44px; }
+.text-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.section-title { margin: 56px 0 10px; font-size: clamp(1.7rem, 3.6vw, 2.3rem); }
+.section-lede { color: #e3d6bb; font-size: 1.08rem; max-width: 680px; margin: 0 0 18px; }
+.evidence-grid { gap: 14px; }
+.evidence { background: rgba(247, 239, 224, .06); border: 1px solid var(--line-soft); border-radius: 18px; padding: 18px; color: #eadfc8; }
+.evidence .evidence-num { color: var(--amber); font-size: 2rem; }
+.evidence a { color: var(--amber); }
+.steps { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 14px; }
+.step { display: grid; grid-template-columns: 44px 1fr; gap: 16px; align-items: start; background: rgba(247, 239, 224, .06); border: 1px solid var(--line-soft); border-radius: 18px; padding: 20px; color: #eadfc8; }
+.step h3 { margin: 4px 0 6px; color: var(--cream); font-size: 1.2rem; }
+.step p { margin: 0; }
+.step-num { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--amber); color: #2b1a08; font-weight: 800; font-size: 1.1rem; }
+.faq-card { margin-top: 48px; }
+.faq details { border-bottom: 1px solid var(--border); padding: 4px 0; margin: 0; }
+.faq summary { padding: 14px 0; font-size: 1.08rem; min-height: 48px; }
+.faq details p { margin: 0 0 14px; color: #4a3b2a; }
+.cta-band { text-align: center; margin: 56px 0 8px; padding: 36px 20px; border-radius: 24px; background: rgba(247, 239, 224, .06); border: 1px solid var(--line-soft); }
+.cta-band h2 { justify-content: center; color: var(--cream); margin: 0 0 6px; font-size: clamp(1.5rem, 3.4vw, 2rem); }
+.cta-band p { color: #e3d6bb; margin: 0; }
+.center-ctas { justify-content: center; }
+.prose-page { max-width: 780px; margin: 0 auto; }
+.prose-page .card p, .prose-page .card li { line-height: 1.7; }
+.prose-page h2 { font-size: 1.45rem; }
+.site-footer { text-align: left; }
+.footer-grid { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; flex-wrap: wrap; }
+.footer-brand { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; }
+.site-footer nav { justify-content: flex-end; margin: 4px 0; }
+.footer-note { margin: 18px 0 0; max-width: none; }
+@media (max-width: 560px) {
+  .step { grid-template-columns: 1fr; gap: 10px; }
+  .site-footer nav { justify-content: flex-start; }
+}

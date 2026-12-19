@@ -19,17 +19,17 @@ import { ToastStack, type Toast } from './components.js';
 
 const PATCH = ['#b23a48', '#e07a3f', '#e9b44c', '#5b7553', '#38618c', '#7d4a6e', '#c96f4a', '#4a7d7a'];
 const TITLES: Record<Route['name'], string> = {
-  landing: 'Khayal ख़याल — Will Amma’s room be warm enough tonight?',
-  demo: 'Khayal demo (recorded night) — tonight’s one thing',
-  method: 'Method & honesty — Khayal',
-  login: 'Sign in — Khayal',
-  signup: 'Create account — Khayal',
-  forgot: 'Reset password — Khayal',
-  app: 'Tonight — Khayal',
-  settings: 'Settings — Khayal',
-  privacy: 'Privacy & terms — Khayal',
-  amma: 'Khayal — aaj raat ka sandesh',
-  'not-found': 'Not found — Khayal',
+  landing: "Khayal · Will Amma's room be warm enough tonight?",
+  demo: 'Demo · Khayal',
+  method: 'How it works · Khayal',
+  login: 'Sign in · Khayal',
+  signup: 'Create account · Khayal',
+  forgot: 'Reset password · Khayal',
+  app: 'Tonight · Khayal',
+  settings: 'Settings · Khayal',
+  privacy: 'Privacy & terms · Khayal',
+  amma: 'Khayal · aaj raat ka sandesh',
+  'not-found': 'Not found · Khayal',
 };
 
 export default function App() {
@@ -86,7 +86,7 @@ export default function App() {
   const handleSessionExpired = useCallback(() => {
     signOut();
     setUser(null); setMe(null); setSelectedRoomId(null);
-    setNotice('Your session has expired. Please sign in again — your rooms are saved.');
+    setNotice('Your session has expired. Please sign in again. Your rooms are saved.');
     navigate('/login');
   }, []);
 
@@ -111,7 +111,7 @@ export default function App() {
   useEffect(() => {
     if (isProtected && !authChecking && !user) {
       sessionStorage.setItem('khayal:returnTo', route.name === 'settings' ? '/app/settings' : '/app');
-      setNotice((prev) => prev ?? 'Sign in to open your Khayal — your rooms and history are saved to your account.');
+      setNotice((prev) => prev ?? 'Sign in to see your rooms and history.');
       navigate('/login');
     }
   }, [isProtected, authChecking, user, route.name]);
@@ -119,7 +119,7 @@ export default function App() {
   /* ---------- server state (/me) ---------- */
   const applyMe = useCallback((next: MeData) => {
     setMe(next);
-    saveJSON('me-cache', next); // cache only — server is the source of truth
+    saveJSON('me-cache', next); // cache only; the server is the source of truth
     setSelectedRoomId((prev) =>
       prev && next.rooms.some((r) => r.id === prev) ? prev : next.rooms[0]?.id ?? null);
     if (!langFromProfile.current && next.profile.language) {
@@ -413,7 +413,7 @@ export default function App() {
       break;
     }
     case 'amma':
-      // Amma's page: no nav, no account chrome — one message, three buttons.
+      // Amma's page: no nav or account chrome, just one message and three buttons.
       return (
         <main className="amma-main">
           <Suspense fallback={<LoadingPage label="Ek pal…" />}>

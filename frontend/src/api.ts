@@ -84,7 +84,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     if (err instanceof ApiError) throw err;
     throw new ApiError(0, err instanceof Error && err.name === 'AbortError'
       ? 'The server took too long to respond. Please retry.'
-      : 'Could not reach Khayal’s server. Check your connection and retry.');
+      : "Couldn't reach the server. Check your connection and try again.");
   } finally {
     clearTimeout(timer);
   }

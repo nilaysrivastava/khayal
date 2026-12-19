@@ -6,22 +6,22 @@ export type Lang = 'hi' | 'en';
 export const STR = {
   hi: {
     tagline: 'Door rehkar bhi, Amma ka khayal.',
-    sub: 'Will Amma\'s room be warm enough tonight? Khayal simulates her one room every evening and gives the family one clear action — before the cold arrives. Most nights, it says almost nothing.',
+    sub: 'Kya aaj raat Amma ka kamra garam rahega? Khayal har shaam kamre ka hisaab lagata hai aur zaroorat ho to family ko ek kaam batata hai.',
     demoNight: 'Recorded night · 19 Dec 2025',
     liveTonight: 'Live tonight',
     loadingWeather: 'Live forecast la rahe hain…',
     tonight: 'Aaj raat',
     oneThing: 'Aaj raat ka ek kaam',
     noThing: 'Aaj raat koi kaam nahi',
-    quiet: 'Khayal chup rahega — yahi iska kaam hai.',
+    quiet: 'Aaj raat kuch karne ki zaroorat nahi. Kisi ko sandesh nahi jayega.',
     dryRun: 'Dry-run: fix lagakar dekho',
     dryRunOff: 'Dry-run band karo',
-    approve: 'Family approve kare — Amma ko bhejo',
-    approved: 'Approve ho gaya (demo — kuch bheja nahi gaya)',
+    approve: 'Approve karke Amma ko bhejiye',
+    approved: 'Approve ho gaya',
     voiceTitle: 'Amma ke liye awaaz wala sandesh',
     listen: 'Suno (browser voice fallback)',
     morning: 'Subah ka check-in',
-    morningSub: 'Raat kaisi kati? Ek tap — Khayal is kamre ko aur achhe se samjhega.',
+    morningSub: 'Raat kaisi kati? Ek tap se Khayal is kamre ko behtar samajhta hai.',
     outlook: 'Agli 7 raatein',
     profiler: 'Kamra profile karo',
     sandbox: 'What-if sandbox',
@@ -39,28 +39,28 @@ export const STR = {
     gain: 'Expected gain',
     robust: 'simulated raaton mein kaam karega',
     whyNot: 'Baaki options kyun nahi? (warmth per rupee)',
-    method: 'Method & Honesty',
+    method: 'How it works',
     resetDemo: 'Demo room reset karo',
     saved: 'Save ho gaya',
   },
   en: {
     tagline: 'Even from far away, care for Amma.',
-    sub: "Will Amma's room be warm enough tonight? Khayal simulates her one room every evening and gives the family one clear action — before the cold arrives. Most nights, it says almost nothing.",
+    sub: "Will Amma's room be warm enough tonight? Khayal checks her room every evening and tells the family if there is one thing to do before bedtime.",
     demoNight: 'Recorded night · 19 Dec 2025',
     liveTonight: 'Live tonight',
     loadingWeather: 'Fetching live forecast…',
     tonight: 'Tonight',
     oneThing: "Tonight's one thing",
     noThing: 'Nothing to do tonight',
-    quiet: 'Khayal will stay quiet — that is the point.',
+    quiet: 'Nothing to do tonight. Nobody gets a message.',
     dryRun: 'Dry-run: preview the fix',
     dryRunOff: 'Stop dry-run',
-    approve: 'Family approves — send to Amma',
-    approved: 'Approved (demo — nothing was sent)',
+    approve: 'Approve and send to Amma',
+    approved: 'Approved',
     voiceTitle: 'Voice message for Amma',
     listen: 'Listen (browser voice fallback)',
     morning: 'Morning check-in',
-    morningSub: 'How was the night? One tap — Khayal learns this room better.',
+    morningSub: 'How was the night? One tap helps Khayal learn this room.',
     outlook: 'Next 7 nights',
     profiler: 'Profile the room',
     sandbox: 'What-if sandbox',
@@ -78,7 +78,7 @@ export const STR = {
     gain: 'Expected gain',
     robust: 'of simulated nights it helps',
     whyNot: 'Why not the others? (warmth per rupee)',
-    method: 'Method & Honesty',
+    method: 'How it works',
     resetDemo: 'Reset demo room',
     saved: 'Saved',
   },
@@ -218,15 +218,15 @@ export async function fetchApiDecision(
 export function shareText(room: RoomProfile, decision: Decision, sourceLabel: string): string {
   const d = decision;
   const lines = [
-    `Khayal — ${room.label}`,
+    `Khayal: ${room.label}`,
     `Aaj raat bistar ke paas sabse kam lagbhag ${d.baseline.minBed.p50}°C (${d.baseline.minBed.p10}–${d.baseline.minBed.p90}°C, ${d.risk.toUpperCase()}).`,
   ];
   if (d.chosen) {
-    lines.push(`Ek kaam: ${d.chosen.titleHi} — +${d.chosen.improvementC}°C expected, kharcha ${d.chosen.oneTimeCostInr ? `₹${d.chosen.oneTimeCostInr} one-time` : '₹0'}${d.chosen.nightlyCostInr ? ` + ₹${d.chosen.nightlyCostInr}/night` : ''}.`);
+    lines.push(`Ek kaam: ${d.chosen.titleHi}, +${d.chosen.improvementC}°C expected, kharcha ${d.chosen.oneTimeCostInr ? `₹${d.chosen.oneTimeCostInr} one-time` : '₹0'}${d.chosen.nightlyCostInr ? ` + ₹${d.chosen.nightlyCostInr}/night` : ''}.`);
   } else {
     lines.push('Aaj raat kuch karne ki zaroorat nahi. Khayal chup rahega.');
   }
-  lines.push(`Source: ${sourceLabel}. Estimate hai, thermometer nahi.`);
+  lines.push(`Source: ${sourceLabel}. Yeh andaaza hai, naapa hua taapmaan nahi.`);
   if (typeof window !== 'undefined') lines.push(window.location.href.split('#')[0] + '#/demo');
   return lines.join('\n');
 }

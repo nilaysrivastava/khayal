@@ -11,7 +11,7 @@ import {
 } from './user-data.js';
 
 /**
- * Amma's side of Khayal — the beneficiary who never operates the app
+ * Amma's side of Khayal, the beneficiary who never operates the app
  * (Suraksha / WristHeat pattern). The family creates one link per room and
  * sends it to Amma once (WhatsApp, or saved to her home screen). Opening it
  * shows tonight's one message, plays it in Polly's Hindi voice, and offers
@@ -57,7 +57,7 @@ export async function runRoomTonight(
   const existing = await deps.store.get(key.pk, key.sk);
   if (existing) return { item: existing, replay: true };
   const coords = coordsForRoom(room);
-  if (!coords) throw new Error(`No coordinates for city "${room.city}" — Khayal will not guess the weather.`);
+  if (!coords) throw new Error(`No coordinates for city "${room.city}" so Khayal can't look up the weather.`);
   const weather = await deps.fetchWeather(coords.latitude, coords.longitude, now);
   const profile = await deps.store.get(userPk(sub), 'PROFILE');
   const contract = contractOf(profile);
@@ -177,7 +177,7 @@ export async function ammaView(deps: AmmaDeps, token: string): Promise<{ status:
 
 export const ESCALATION: Record<AmmaReply, { family: 'not-woken' | 'in-app' | 'alerted'; textHi: string; textEn: string }> = {
   'kar-diya': { family: 'not-woken', textHi: 'Shukriya! Family ko jagaya nahi jayega. Aaram se soiye.', textEn: 'Thank you. The family will not be woken.' },
-  'nahi-ho-paya': { family: 'in-app', textHi: 'Koi baat nahi. Family ko app mein bata diya — woh madad karenge.', textEn: 'No problem. The family has been told in the app and will help.' },
+  'nahi-ho-paya': { family: 'in-app', textHi: 'Koi baat nahi. Family ko app mein bata diya hai, woh madad karenge.', textEn: 'No problem. The family has been told in the app and will help.' },
   'thand-lag-rahi-hai': { family: 'alerted', textHi: 'Family ko turant khabar di gayi hai. Kambal odh lijiye, woh jaldi sampark karenge.', textEn: 'The family has been alerted in the app right now and will contact you soon.' },
 };
 

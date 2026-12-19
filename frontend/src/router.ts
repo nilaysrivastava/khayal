@@ -1,4 +1,4 @@
-/* Hash routing — works on S3 website hosting and survives deep-link refresh,
+/* Hash routing, works on S3 website hosting and survives deep-link refresh,
    because the route never reaches the server. In-page scrolling inside the
    demo uses element ids + scrollIntoView, never href="#tonight" anchors,
    so it cannot collide with these routes. */

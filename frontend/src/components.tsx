@@ -8,10 +8,10 @@ export function Reveal({ children, delay = 0, className }: { children: ReactNode
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y: 26 }}
+      initial={{ opacity: 0, y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-40px' }}
-      transition={{ type: 'spring', stiffness: 90, damping: 18, delay }}
+      viewport={{ once: true, margin: '-60px' }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1], delay }}
     >
       {children}
     </motion.div>
@@ -123,40 +123,6 @@ export function ToastStack({ toasts }: { toasts: Toast[] }) {
   );
 }
 
-/** Shared "what is live / demo / next" grid (landing, method, demo). Kept in one place so it never drifts. */
-export function LiveDemoNext() {
-  return (
-    <div className="live-grid">
-      <div className="live-col live-now">
-        <h3>Live on AWS (Sydney)</h3>
-        <ul>
-          <li>HTTPS app served by API Gateway + Lambda (CloudFront is blocked on this new project)</li>
-          <li>Simulation API (Lambda) with Cognito accounts and per-family rooms, history and contract in DynamoDB</li>
-          <li>Nightly 6pm IST run (EventBridge) over every stored room, with live Open-Meteo weather fetched server-side</li>
-          <li>Amma’s link: no-login page, Amazon Polly Kajal Hindi voice, one-tap reply recorded for the family</li>
-          <li>Verifier and labelled template fallback for every message</li>
-        </ul>
-      </div>
-      <div className="live-col">
-        <h3>Demo here, labelled</h3>
-        <ul>
-          <li>RECORDED night and week (Lucknow, 19–25 Dec 2025, Open-Meteo archive), SIMULATED room</li>
-          <li>Seeded history (marked “simulated seed”), Amma’s demo phone in a second window</li>
-          <li>Bedrock invocation is blocked at account level on this new project, so messages use the labelled template; the verified Bedrock path is wired and tested</li>
-        </ul>
-      </div>
-      <div className="live-col">
-        <h3>Next in production</h3>
-        <ul>
-          <li>WhatsApp/SMS delivery for Indian numbers (DLT registration), so Amma’s message arrives without opening a link</li>
-          <li>Step Functions escalation started by Amma’s reply or silence (deployed, not yet triggered)</li>
-          <li>Validation against instrumented rooms, then a small consenting-family pilot</li>
-          <li>CloudFront and Bedrock once the AWS project is verified</li>
-        </ul>
-      </div>
-    </div>
-  );
-}
 
 /* ---------- section nav: sticky, scroll-spy, sliding pill (21st.dev "animated tabs" pattern) ---------- */
 export interface SectionLink { id: string; label: string }

@@ -5,4 +5,4 @@ cd "$(dirname "$0")/.."
 npm test
 npm run typecheck
 npm run build
-echo "SMOKE OK — tests, typecheck and frontend build all passed."
+echo "SMOKE OK, tests, typecheck and frontend build all passed."

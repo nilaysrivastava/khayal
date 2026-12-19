@@ -7,7 +7,7 @@ import {
 /**
  * Live weather wiring for the browser. The pure Open-Meteo mapping lives in
  * engine/src/openmeteo.ts so the Lambda's scheduled run uses the exact same
- * code; this file only does the fetch. Honesty rules: a successful live fetch
+ * code; this file only does the fetch. Rules: a successful live fetch
  * is labelled source='Open-Meteo', simulated=false, real fetchedAt; anything
  * unexpected throws and the caller falls back AND says so on screen.
  */
@@ -69,7 +69,7 @@ export async function fetchLiveOutlook(opts: FetchLiveWeatherOptions = {}): Prom
 }
 
 /**
- * Simulated 7-night extension of a base night — used in demo mode and as the
+ * Simulated 7-night extension of a base night, used in demo mode and as the
  * labelled fallback when live outlook fails. Offsets are fixed and disclosed.
  */
 export const SIMULATED_OUTLOOK_OFFSETS_C = [0, -1.2, 0.9, -2.6, -0.7, 1.8, 3.1];

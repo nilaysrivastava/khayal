@@ -5,7 +5,7 @@ changes (HTTPS site Lambda, Amma routes, scheduled run over stored rooms, Scan
 permission) are synth-verified and need one more `cdk deploy` + frontend sync;
 `scripts/deploy-smoke.sh` checks every one of them.
 
-Region: **`ap-southeast-2` (Sydney)** — the project's selected Region under the
+Region: **`ap-southeast-2` (Sydney)**, the project's selected Region under the
 new AWS experience. All Regional resources are created there and nowhere else;
 CloudFront is global and allowed. Sydney needs no compromises: Bedrock Nova
 Lite `amazon.nova-lite-v1:0` is in-Region there (no APAC inference profile),
@@ -30,7 +30,7 @@ and Polly Kajal (neural, hi-IN) is supported there.
 
 Frontend hosting choice: CloudFront was denied ("account must be verified")
 on this new project, so the app is served over HTTPS by API Gateway + `SiteFn`
-(WristHeat's documented workaround) — same origin as the API, real TLS, no
+(WristHeat's documented workaround), same origin as the API, real TLS, no
 extra service. The site bucket is synced after deploy (not a CDK
 BucketDeployment) so synth never depends on a frontend build existing.
 
@@ -61,7 +61,7 @@ Expected stack outputs: `AppUrl` (HTTPS app), `ApiUrl`, `SimulateUrl`, `HealthUr
 `EscalationStateMachineArn`, `FamilyAlertsTopicArn`.
 
 If Bedrock returns access-denied on first smoke: enable Nova Lite model
-access in the Bedrock console (Sydney), then re-run the smoke test — the
+access in the Bedrock console (Sydney), then re-run the smoke test, the
 message falls back to the labelled template until then, by design. If
 CloudFront creation is blocked for the new project, fall back to S3 website
 hosting on `SiteBucketName` in Sydney (public-read website endpoint) or
@@ -77,6 +77,6 @@ EventBridge + Step Functions + SNS ≈ $0 at demo volume; S3 + CloudFront
 **< $1/month** at hackathon/demo traffic, dominated by nothing in particular.
 Watch: DynamoDB PITR and CloudFront requests if traffic grows.
 
-Still cut, honestly: SNS SMS/WhatsApp to Indian numbers (DLT registration),
+Not included in this stack: SNS SMS/WhatsApp to Indian numbers (DLT registration),
 live Transcribe voice replies (tap buttons first), Cedar (deterministic
 guardrail and contact policy in `engine/src/guardrail.ts` + `engine/src/policy.ts`).

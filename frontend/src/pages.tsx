@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import {
-  CalendarClock, Download, Eye, EyeOff, HeartHandshake, Home, LogOut, Menu, MoonStar, X,
-  Plus, ShieldCheck, Sunrise, Trash2, TriangleAlert, Volume2,
+  ArrowRight, ChevronDown, Download, Eye, EyeOff, HeartHandshake, LogOut, Menu, MoonStar, X,
+  Plus, Trash2, TriangleAlert,
 } from 'lucide-react';
 import demo from '../../contracts/demo-room.json';
 import { decideTonight, type NightWeather, type RoomProfile } from '../../engine/src/index.js';
@@ -15,7 +15,7 @@ import {
 import type { MeData, ProfileUpdate } from './api.js';
 import { STR, type FamilyMember, type Lang } from './lib.js';
 import { navigate } from './router.js';
-import { LiveDemoNext, MenuSheet, NumberTicker, Reveal, Segmented, Skeleton, SpotlightCard, Toggle } from './components.js';
+import { MenuSheet, NumberTicker, Reveal, Segmented, Skeleton, SpotlightCard, Toggle } from './components.js';
 import type { SaveState } from './Console.js';
 
 /* ---------------- shell: nav + footer ---------------- */
@@ -38,7 +38,7 @@ export function TopNav({ user, route, onSignOut }: {
   const links = (
     <>
       {link('/demo', 'Demo')}
-      {link('/method', 'Method')}
+      {link('/method', 'How it works')}
       {user ? (
         <>
           {link('/app', 'Open app')}
@@ -85,16 +85,20 @@ export function TopNav({ user, route, onSignOut }: {
 export function Footer() {
   return (
     <footer className="site-footer">
-      <p><strong>Khayal</strong> · Door rehkar bhi, Amma ka khayal.</p>
-      <nav aria-label="Footer">
-        <a href="#/demo">Demo</a><a href="#/method">Method &amp; honesty</a>
-        <a href="#/privacy">Privacy &amp; terms</a><a href="#/login">Sign in</a>
-      </nav>
-      <p className="muted-light">
-        Khayal is a planning aid, not a medical device and not a thermometer.
-        Estimates come from a thermal model and a weather forecast — always use
-        your own judgement for Amma’s safety. Built on AWS (Sydney, ap-southeast-2)
-        for WeMakeDevs Winter Hacks.
+      <div className="footer-grid">
+        <div>
+          <p className="footer-brand"><MoonStar size={18} aria-hidden /> Khayal <span className="brand-hi">ख़याल</span></p>
+          <p className="muted-light">Door rehkar bhi, Amma ka khayal.</p>
+        </div>
+        <nav aria-label="Footer">
+          <a href="#/demo">Demo</a><a href="#/method">How it works</a>
+          <a href="#/privacy">Privacy and terms</a><a href="#/login">Sign in</a>
+        </nav>
+      </div>
+      <p className="muted-light footer-note">
+        Khayal estimates room temperature from a weather forecast and a model of the room. It is a
+        planning aid for families, not a medical device. If Amma feels unwell, call her or call 112.
+        Runs on AWS in Sydney (ap-southeast-2).
       </p>
     </footer>
   );
@@ -104,154 +108,144 @@ export function Footer() {
 export function LandingPage({ user, lang, onLangChange }: {
   user: AuthUser | null; lang: Lang; onLangChange: (l: Lang) => void;
 }) {
-  const t = STR[lang];
   const decision = useMemo(
     () => decideTonight(demo.room as RoomProfile, demo.weather as NightWeather), []);
   const chosen = decision.chosen;
+  const hi = lang === 'hi';
   return (
     <div className="landing">
       <section className="landing-hero">
-        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ type: 'spring', stiffness: 80, damping: 16 }}>
-          <p className="eyebrow"><MoonStar size={16} /> Winter digital twin of one room</p>
-          <h1>Will Amma’s room be warm enough tonight?</h1>
-          <p className="tagline">{t.tagline}</p>
-          <p className="sub">
-            Khayal simulates her one room every evening — sun, draughts, heater,
-            temperature at the bed — and gives the family <strong>one clear action</strong>{' '}
-            before the cold arrives. Amma hears it as a calm Hindi voice message and
-            replies with one tap. Most nights, Khayal says almost nothing. That is the point.
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
+          <h1>{hi ? 'Kya aaj raat Amma ka kamra garam rahega?' : 'Will Amma\'s room be warm enough tonight?'}</h1>
+          <p className="lede">
+            {hi
+              ? 'Khayal har shaam 6 baje Amma ke kamre ka hisaab lagata hai: raat mein bistar ke paas kitni thand hogi. Zyada thand ho to family ko ek aasaan kaam batata hai, aur Amma ko Hindi mein ek chhota sa sandesh jaata hai.'
+              : 'Every evening at 6pm, Khayal works out how cold it will get at Amma\'s bed overnight. If it will be too cold, the family gets one simple fix to do before bedtime, and Amma gets a short message in Hindi that she answers with a tap.'}
           </p>
           <div className="hero-ctas">
-            <a className="btn primary big-cta" href="#/demo">Try the demo — no sign-in</a>
+            <a className="btn primary big-cta" href="#/demo">{hi ? 'Demo dekhiye' : 'See the demo'} <ArrowRight size={18} aria-hidden /></a>
             {user
-              ? <a className="btn big-cta ghost-cta" href="#/app">Open your app</a>
-              : <a className="btn big-cta ghost-cta" href="#/signup">Create account</a>}
+              ? <a className="btn big-cta ghost-cta" href="#/app">{hi ? 'Apna app kholiye' : 'Open your app'}</a>
+              : <a className="btn big-cta ghost-cta" href="#/signup">{hi ? 'Account banaiye' : 'Create an account'}</a>}
           </div>
-          <div className="hero-controls">
+          <div className="hero-lang">
             <Segmented id="landing-lang" ariaLabel="Language" value={lang} onChange={onLangChange}
-              options={[{ value: 'hi', label: 'हिंदी / Hinglish' }, { value: 'en', label: 'English' }]} />
+              options={[{ value: 'hi', label: 'हिंदी' }, { value: 'en', label: 'English' }]} />
           </div>
         </motion.div>
 
-        <motion.aside className="verdict-card" aria-label="Simulated demo verdict preview"
-          initial={{ opacity: 0, y: 28, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ delay: 0.18, type: 'spring', stiffness: 90, damping: 16 }}>
-          <div className="row between wrap" style={{ marginTop: 0 }}>
-            <span className={`risk risk-${decision.risk}`}>
-              {decision.risk.toUpperCase()} · Needs action tonight
-            </span>
-            <span className="badge badge-amber">recorded night</span>
+        <motion.aside className="verdict-card" aria-label="Example evening"
+          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.55, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}>
+          <div className="verdict-card-top">
+            <span className="risk risk-red">{hi ? 'Laal: aaj kuch karna hoga' : 'Red: act tonight'}</span>
+            <span className="verdict-card-when">Lucknow · 19 Dec 2025</span>
           </div>
           <p className="verdict-temp">
             <NumberTicker value={decision.baseline.minBed.p50} suffix="°C" />
-            <span> coldest at the bed tonight<br />
-              <small>({decision.baseline.minBed.p10}–{decision.baseline.minBed.p90}°C across {decision.baseline.runs} simulated versions of the night)</small>
+            <span>{hi ? 'bistar ke paas, sabse thande samay' : 'at the bed, at the coldest hour'}
+              <small>{hi ? 'sambhavit daayra' : 'likely range'} {decision.baseline.minBed.p10}–{decision.baseline.minBed.p90}°C</small>
             </span>
           </p>
           {chosen && (
-            <p className="verdict-fix">
-              <strong>One thing:</strong> {lang === 'hi' ? chosen.titleHi : chosen.titleEn} —{' '}
-              <strong>+{chosen.improvementC}°C</strong> expected,{' '}
-              <strong>{chosen.oneTimeCostInr ? `₹${chosen.oneTimeCostInr}` : '₹0'}</strong>
-              {chosen.nightlyCostInr ? ` + ₹${chosen.nightlyCostInr}/night` : ''},{' '}
-              helps in {Math.round(chosen.robustness * 100)}% of simulated nights.
-            </p>
+            <div className="verdict-fix">
+              <p className="verdict-fix-label">{hi ? 'Aaj raat ka kaam' : 'Tonight\'s fix'}</p>
+              <p className="verdict-fix-title">{hi ? chosen.titleHi : chosen.titleEn}</p>
+              <p className="verdict-fix-meta">₹{chosen.oneTimeCostInr} · +{chosen.improvementC}°C {hi ? 'garam' : 'warmer'}</p>
+            </div>
           )}
-          <p className="muted">Lucknow, 19 Dec 2025 — one year ago tonight. Real hourly temperatures
-            (Open-Meteo archive), SIMULATED demo room. Estimate hai, thermometer nahi.</p>
-          <a className="btn" href="#/demo">See tonight in the demo ↓</a>
+          <a className="text-link" href="#/demo">{hi ? 'Poori raat dekhiye' : 'Walk through this night'} <ArrowRight size={16} aria-hidden /></a>
         </motion.aside>
       </section>
 
       <Reveal>
-        <SpotlightCard>
-          <h2 id="why-heading">Why one room, why tonight</h2>
+        <section className="why" aria-labelledby="why-heading">
+          <h2 id="why-heading" className="section-title">{hi ? 'Ek kamra hi kyun' : 'Why one room'}</h2>
+          <p className="section-lede">
+            {hi
+              ? 'Mausam app shehar ka taapmaan batata hai. Amma ke bistar ke paas, uttar wali khidki ke bagal mein, kitni thand hogi, yeh koi nahi batata.'
+              : 'A weather app tells you it will be 9°C in the city. It can\'t tell you it will be 12°C at Amma\'s bed, next to a north window that doesn\'t quite shut, or that ₹150 of foam tape would fix most of it.'}
+          </p>
           <div className="evidence-grid">
-            <div><strong className="evidence-num">18°C</strong>
-              <p>WHO’s healthy-home guideline for cold seasons — and it says older people may need warmer.
-                Khayal plans against 16°C and 13°C at the bed.{' '}
-                <a href="https://www.ncbi.nlm.nih.gov/books/NBK535294/" target="_blank" rel="noreferrer">WHO Housing &amp; Health Guidelines, 2018</a></p></div>
-            <div><strong className="evidence-num">~800</strong>
-              <p>deaths a year in India are recorded as “exposure to cold” (NCRB, 2013–2022 average) — counted
-                as an undercount by researchers.{' '}
-                <a href="https://thewire.in/environment/over-800-died-every-year-average-exposure-to-the-cold" target="_blank" rel="noreferrer">The Wire, NCRB data</a></p></div>
-            <div><strong className="evidence-num">Mild cold</strong>
-              <p>does more harm than cold waves: moderate cold, not extreme cold, drives most temperature-linked deaths in India —
-                exactly the 11–13°C night no alert covers.{' '}
-                <a href="https://india.mongabay.com/2019/02/mildly-cold-weather-more-devastating-than-extreme-temperatures-finds-study/" target="_blank" rel="noreferrer">Mongabay India, on a Lancet Planetary Health study</a></p></div>
+            <div className="evidence">
+              <strong className="evidence-num">18°C</strong>
+              <p>{hi ? 'WHO ke hisaab se sardi mein ghar kam se kam itna garam hona chahiye. Buzurgon ke liye isse zyada.' : 'is the minimum indoor temperature WHO recommends for cold seasons, and it says older people may need more.'}{' '}
+                <a href="https://www.ncbi.nlm.nih.gov/books/NBK535294/" target="_blank" rel="noreferrer">WHO, 2018</a></p>
+            </div>
+            <div className="evidence">
+              <strong className="evidence-num">~800</strong>
+              <p>{hi ? 'log har saal Bharat mein thand se marte hain (NCRB, 2013 se 2022 ka ausat). Asli sankhya isse zyada maani jaati hai.' : 'deaths a year in India are recorded as exposure to cold (NCRB average, 2013 to 2022). Researchers say the real number is higher.'}{' '}
+                <a href="https://thewire.in/environment/over-800-died-every-year-average-exposure-to-the-cold" target="_blank" rel="noreferrer">The Wire</a></p>
+            </div>
+            <div className="evidence">
+              <strong className="evidence-num">{hi ? 'Halki thand' : 'Mild cold'}</strong>
+              <p>{hi ? 'sheet lehar se zyada jaanein leti hai. 11 se 13°C wali raat par koi alert nahi aata.' : 'causes more temperature-related deaths in India than cold waves do. An 11 to 13°C night never triggers an alert.'}{' '}
+                <a href="https://india.mongabay.com/2019/02/mildly-cold-weather-more-devastating-than-extreme-temperatures-finds-study/" target="_blank" rel="noreferrer">Mongabay India</a></p>
+            </div>
           </div>
-          <p className="muted">A city forecast says 9°C outside. Nobody tells you it will be 12°C at Amma’s bed, by her draughty north window — or that ₹150 of foam tape fixes most of it.
-            Khayal claims no prevented illness. Yet.</p>
-        </SpotlightCard>
+        </section>
       </Reveal>
 
       <Reveal>
         <section aria-labelledby="how-heading">
-          <h2 id="how-heading" className="section-title">How it works</h2>
-          <div className="steps-grid">
-            {[
-              { icon: <Home size={26} />, title: '1 · Profile the room once',
-                body: 'Five questions, one minute: size, window direction, draughts, heater, bedding. No camera, no sensors, no location tracking. Amma never touches an app.' },
-              { icon: <CalendarClock size={26} />, title: '2 · 6pm simulation, one decision',
-                body: 'Every evening Khayal runs an ensemble of simulated nights for that one room and picks at most one action that helps in at least 80% of scenarios, ranked by warmth per rupee. Green means silence.' },
-              { icon: <Volume2 size={26} />, title: '3 · Amma hears it, morning learns',
-                body: 'Amma gets one calm Hindi voice message (Amazon Polly, Kajal) and taps kar diya / nahi ho paya / thand lag rahi hai. Next morning, one tap calibrates the room model. Har raat, ye apni galti se seekhta hai.' },
-            ].map((s) => (
-              <SpotlightCard key={s.title}>
-                <p className="step-icon">{s.icon}</p>
-                <h3>{s.title}</h3>
-                <p>{s.body}</p>
-              </SpotlightCard>
+          <h2 id="how-heading" className="section-title">{hi ? 'Kaise chalta hai' : 'How it works'}</h2>
+          <ol className="steps">
+            <li className="step">
+              <span className="step-num" aria-hidden>1</span>
+              <div>
+                <h3>{hi ? 'Kamre ki jaankari, ek baar' : 'Describe the room once'}</h3>
+                <p>{hi ? 'Paanch sawaal: kamra kitna bada hai, khidki kis taraf hai, hawa aati hai ya nahi, heater, aur razai. Camera ya sensor nahi chahiye.' : 'Five questions about size, which way the window faces, draughts, the heater and bedding. No camera, no sensors, and Amma doesn\'t have to install anything.'}</p>
+              </div>
+            </li>
+            <li className="step">
+              <span className="step-num" aria-hidden>2</span>
+              <div>
+                <h3>{hi ? 'Har shaam 6 baje' : 'Every evening at 6pm'}</h3>
+                <p>{hi ? 'Khayal us shehar ka forecast leta hai aur raat ko 120 baar chala kar dekhta hai. Thand zyada ho to sabse sasta kaam chunta hai jo lagbhag har baar madad kare. Theek raat par kuch nahi bhejta.' : 'Khayal pulls the forecast for Amma\'s city and runs the night 120 times with small changes to the weather and the room. If it will be too cold, it picks the cheapest fix that helps in nearly every run. On a fine night it sends nothing.'}</p>
+              </div>
+            </li>
+            <li className="step">
+              <span className="step-num" aria-hidden>3</span>
+              <div>
+                <h3>{hi ? 'Amma jawab deti hain, Khayal seekhta hai' : 'Amma answers, Khayal learns'}</h3>
+                <p>{hi ? 'Amma Hindi mein sandesh sunti hain aur ek button dabati hain. Subah family batati hai raat kaisi rahi, aur agle din ka hisaab usi kamre ke hisaab se sudhar jaata hai.' : 'Amma hears the message in Hindi and taps one of three buttons. In the morning the family says how the night felt, or enters a thermometer reading, and the next estimate for that room gets better.'}</p>
+              </div>
+            </li>
+          </ol>
+        </section>
+      </Reveal>
+
+      <Reveal>
+        <section className="card faq-card" aria-labelledby="faq-heading">
+          <h2 id="faq-heading">{hi ? 'Aksar poochhe jaane wale sawaal' : 'Questions families ask'}</h2>
+          <div className="faq">
+            {(hi ? [
+              ['Kya Amma ko app chahiye?', 'Nahi. Family ek link bhejti hai. Use kholne par aaj raat ka sandesh aur teen bade button dikhte hain. Na password, na app.'],
+              ['Kya yeh doctor ki salah hai?', 'Nahi. Khayal sirf kamre ke taapmaan ka andaaza lagata hai. Tabiyat ki chinta ho to Amma ko phone kijiye ya 112 par.'],
+              ['Kitna kharcha hai?', 'Khayal ki salah sabse sasti hoti hai jo kaam kare. Is demo raat ka kaam ₹150 ka hai.'],
+              ['Kya data rakha jaata hai?', 'Sirf jo aap batate hain: email, kamre ki jaankari, subah ke jawab. Location ya camera kabhi nahi. Settings se sab download ya delete kar sakte hain.'],
+            ] : [
+              ['Does Amma need an app?', 'No. The family sends her one link. It opens to tonight\'s message and three large buttons. There is no password and nothing to install.'],
+              ['Is this medical advice?', 'No. Khayal estimates room temperature. If you\'re worried about Amma\'s health, call her or call 112.'],
+              ['What does it cost to act on?', 'Khayal always suggests the cheapest fix that works for that night. In the demo night, that\'s ₹150 of foam tape.'],
+              ['What do you store?', 'Your email, the room details you enter, and the morning check-ins. Never location, camera or contacts. You can download or delete everything from Settings.'],
+            ]).map(([q, a]) => (
+              <details key={q}><summary>{q}<ChevronDown size={18} aria-hidden className="faq-chevron" /></summary><p>{a}</p></details>
             ))}
           </div>
         </section>
       </Reveal>
 
       <Reveal>
-        <SpotlightCard>
-          <h2>What is live, what is demo, what is next</h2>
-          <LiveDemoNext />
-          <p className="muted">Estimated running cost at demo scale: under $1/month (serverless, pay-per-request).</p>
-        </SpotlightCard>
-      </Reveal>
-
-      <Reveal>
-        <SpotlightCard>
-          <h2><ShieldCheck size={22} /> Method, briefly</h2>
-          <p>
-            A lumped-capacitance thermal model (walls, window, draughts, heater, winter
-            sun by window direction) run as an ensemble over weather and room uncertainty.
-            The shaded band is the honest answer; the line is just its middle. 13°C / 16°C
-            are planning thresholds for an older person’s bedroom, not medical advice.
-            Khayal only recommends from a fixed allowlist — never an angithi, never a gas
-            heater in a sealed room, never a heater unattended all night. That policy is
-            deterministic code with tests, not a model’s discretion.
-          </p>
-          <a className="btn" href="#/method">Read the full method &amp; honesty notes</a>
-        </SpotlightCard>
-      </Reveal>
-
-      <Reveal>
-        <SpotlightCard>
-          <h2><Sunrise size={22} /> Questions families ask</h2>
-          <div className="faq">
-            {[
-              ['Do I need an account?', 'Not for the demo — it runs with a simulated room and no sign-in. An account saves your real room profile, history and family circle so Khayal can check every evening.'],
-              ['Does Amma need an app or a smartphone account?', 'No. Amma needs no account and no app. She hears one voice message in her language and replies with one tap — kar diya, nahi ho paya, or thand lag rahi hai.'],
-              ['Is this medical advice?', 'No. Khayal is a planning aid, not a medical device and not a thermometer. It estimates tonight’s bed-zone temperature from a model and a forecast. The 13°C / 16°C lines are planning thresholds, not diagnosis or a guarantee of safety.'],
-              ['What does it cost?', 'The demo is free. At demo scale the AWS running cost is under $1/month (serverless, pay-per-request). The fixes Khayal suggests are ranked by warmth per rupee — tonight’s demo fix costs ₹150 once.'],
-              ['What data do you keep?', 'Only what you give it: your email, room profile, morning check-ins and family circle names/roles, stored in AWS Sydney (ap-southeast-2). No camera, no location tracking. You can export everything as JSON or delete your account in Settings. See Privacy.'],
-              ['Hindi chalega?', 'Bilkul. The family view toggles between Hindi/Hinglish and English, and Amma’s voice message is Hindi (Amazon Polly, Kajal). Door rehkar bhi, Amma ka khayal.'],
-            ].map(([q, a]) => (
-              <details key={q}><summary>{q}</summary><p>{a}</p></details>
-            ))}
+        <section className="cta-band">
+          <h2>{hi ? 'Aaj raat ka hisaab dekhiye' : 'See what tonight looks like'}</h2>
+          <p>{hi ? 'Demo mein sign-in nahi chahiye.' : 'The demo needs no sign-in.'}</p>
+          <div className="hero-ctas center-ctas">
+            <a className="btn primary big-cta" href="#/demo">{hi ? 'Demo kholiye' : 'Open the demo'}</a>
+            {!user && <a className="btn big-cta ghost-cta" href="#/signup">{hi ? 'Account banaiye' : 'Create an account'}</a>}
           </div>
-          <div className="row wrap">
-            <a className="btn primary" href="#/demo">Try the demo</a>
-            {!user && <a className="btn" href="#/signup">Create account</a>}
-          </div>
-        </SpotlightCard>
+        </section>
       </Reveal>
     </div>
   );
@@ -260,86 +254,79 @@ export function LandingPage({ user, lang, onLangChange }: {
 /* ---------------- method ---------------- */
 export function MethodPage() {
   return (
-    <div className="page">
-      <p className="eyebrow"><ShieldCheck size={16} /> Method &amp; honesty</p>
-      <h1 className="page-title">How Khayal estimates a room it has never measured</h1>
-      <p className="sub left">
-        Estimate hai, thermometer nahi. This page says exactly what the model is,
-        where its numbers come from, and what it refuses to claim.
+    <div className="page prose-page">
+      <h1 className="page-title">How Khayal works out tonight</h1>
+      <p className="lede">
+        Khayal has never been inside Amma's room, so it estimates. This page explains how the
+        estimate is made, how the fix is chosen, and when anyone gets a message.
       </p>
       <Reveal>
-        <SpotlightCard>
-          <h2>The thermal model</h2>
-          <ul>
-            <li>A <strong>lumped-capacitance room model</strong>: walls, window area and direction
-              (winter sun gain), draught loss, heater power and hours, top-floor and insulation
-              effects, and a bed-zone gradient — the temperature at the bed is what matters,
-              not the room average.</li>
-            <li>Every evening it runs an <strong>ensemble of simulated nights</strong> over weather
-              error and room uncertainty. The shaded band (p10–p90) is the honest answer;
-              anyone showing a single exact number for an unmeasured room is guessing with confidence.</li>
-            <li>Interventions are ranked by <strong>warmth per rupee</strong> with paired-ensemble
-              robustness: the chosen fix must help in at least 80% of simulated nights.
-              One decision a night maximum; quiet unless red.</li>
-            <li><strong>Morning feedback calibrates</strong> that room’s model — theek tha / thand
-              lagi / zyada garam adjusts its heat-loss factor. Har raat, ye apni galti se seekhta hai.</li>
-          </ul>
-        </SpotlightCard>
+        <section className="card">
+          <h2>The room model</h2>
+          <p>Each room is modelled as one space that loses heat through its walls, window and roof,
+            and through cold air leaking in. It gains heat from the heater, from sunlight through the
+            window (more for south-facing glass in winter), and from the person sleeping in it. Because
+            a bed near a draughty window is colder than the middle of the room, Khayal reports the
+            temperature at the bed.</p>
+          <p>The night is simulated 120 times with small changes to the forecast and to how leaky the
+            room is. The chart shows the range those runs cover. Khayal uses the middle of that range
+            for decisions and shows the rest so nobody mistakes it for an exact reading.</p>
+        </section>
       </Reveal>
       <Reveal>
-        <SpotlightCard>
-          <h2>Thresholds &amp; guardrails</h2>
-          <ul>
-            <li>13°C / 16°C are <strong>planning thresholds</strong> for an older person’s bedroom —
-              not medical advice, diagnosis, or a guarantee of safety.</li>
-            <li>Khayal only recommends from a <strong>fixed allowlist</strong>. It will never suggest
-              an angithi, a gas heater in a sealed room, or a heater left on unattended all
-              night. That policy is deterministic code with tests, not the model’s discretion.</li>
-            <li>The LLM (Bedrock Nova Lite, Sydney) only <em>words</em> the explanation. A verifier
-              checks every number against tool outputs and rejects banned advice, falling back
-              to a labelled template. Policy lives in code, never in the model.</li>
-            <li>The verifier rejects any model draft that uses a temperature or rupee amount the tools did
-              not produce, names a different or second action, or contains banned advice. Tested with
-              lying drafts in <code>backend/tests/trust.test.ts</code>.</li>
-            <li>Contact is deterministic (<code>engine/src/policy.ts</code>): green is silent, amber waits
-              in the app, red asks the family first. Amma is never contacted without her opt-in; after the
-              family approves the same fix twice, Amma hears it directly and nobody is woken.</li>
-          </ul>
-        </SpotlightCard>
+        <section className="card">
+          <h2>How the fix is chosen</h2>
+          <p>Khayal only suggests fixes from a short fixed list: sealing the window gap, blocking the
+            gap under the door, moving the bed, a thick curtain, a timer for the heater during the
+            coldest hours, an extra blanket, or a hot-water bottle. Each one is tested against the same
+            120 runs. A fix qualifies only if it warms the bed in at least 80% of them, and the cheapest
+            useful one wins.</p>
+          <p>Some advice is never given, whatever the numbers say: an angithi or coal fire indoors, a
+            gas heater in a closed room, or a heater left on all night. These rules are in the code and
+            covered by tests.</p>
+        </section>
       </Reveal>
       <Reveal>
-        <SpotlightCard>
-          <h2>Weather &amp; provenance</h2>
+        <section className="card">
+          <h2>Who gets told, and when</h2>
           <ul>
-            <li>Every number says where it came from: <strong>RECORDED</strong> (a real past night from the
-              Open-Meteo historical archive), <strong>LIVE</strong> (tonight’s forecast, with source,
-              coordinates and fetch time), <strong>SIMULATED</strong> (the demo room, seeded history) or
-              <strong> MEASURED</strong> (your thermometer reading at dawn).</li>
-            <li>The demo night is <strong>Lucknow, 19 Dec 2025</strong> — real hourly temperatures, replayed so
-              judges see the same RED night and the same one fix every time. The 7-night strip is the real
-              week that followed (19–25 Dec 2025): some nights red, some amber — Khayal only speaks on red.</li>
-            <li>“Live tonight” and the nightly 6pm run use the real <strong>Open-Meteo</strong> hourly forecast
-              for the room’s city, 18:00 → 08:00 Asia/Kolkata. A forecast older than 12 hours gives no advice.</li>
-            <li>If live weather cannot be fetched, Khayal falls back to the recorded night
-              <strong> and says so on screen</strong>, with the reason and a retry. No silent fallback, ever.
-              The same rule applies to the AWS simulate API, Polly voice and Bedrock wording.</li>
-            <li>Seeded past nights in the demo are labelled “simulated seed”. Your account’s
-              history is only what you check in.</li>
+            <li>Green night (16°C or warmer at the bed): nobody is messaged.</li>
+            <li>Amber night (13 to 16°C): the tip appears in the family app only.</li>
+            <li>Red night (below 13°C): the family approves the fix, then Amma gets one message.</li>
+            <li>Amma is only contacted if she has said yes. She can turn it off at any time.</li>
+            <li>Once the family has approved the same fix twice, Amma gets it directly next time and
+              the family isn't disturbed.</li>
           </ul>
-        </SpotlightCard>
+          <p>Between 10pm and 7am only a red night, or Amma tapping "thand lag rahi hai", reaches the family.</p>
+        </section>
       </Reveal>
       <Reveal>
-        <SpotlightCard>
-          <h2>What is live, what is demo, what is next</h2>
-          <LiveDemoNext />
-          <p className="muted">We do not claim any prevented illness or measured impact. Yet.
-            Thermal parameters are literature-typical defaults, calibrated per room from
-            morning feedback — not yet validated against instrumented rooms.</p>
+        <section className="card">
+          <h2>Where the numbers come from</h2>
+          <p>Forecasts come from Open-Meteo for the room's city, for 6pm to 8am India time. If the
+            forecast is more than 12 hours old, or the 120 runs disagree by more than 6°C, Khayal gives no
+            advice that night and says why. The demo replays a real night: Lucknow on 19 December 2025,
+            from the Open-Meteo historical archive.</p>
+          <p>Every message is written from fixed Hindi phrasing that uses the numbers the model produced.
+            Khayal can also have Amazon Bedrock reword it. When that happens, a checker compares every
+            temperature, price and suggested action against the model's output and falls back to the
+            fixed phrasing if anything differs.</p>
+        </section>
+      </Reveal>
+      <Reveal>
+        <section className="card">
+          <h2>Getting more accurate</h2>
+          <p>Each morning the family can say how the night felt, or type in a thermometer reading from
+            next to the bed. Khayal adjusts how quickly it thinks that room loses heat, by a small amount
+            each time, so one unusual night can't throw it off. A ₹200 digital thermometer is the fastest
+            way to make the estimate match the room.</p>
+          <p>The 13°C and 16°C lines are planning thresholds below the WHO's 18°C guideline. They are
+            not a diagnosis.</p>
           <div className="row wrap">
-            <a className="btn primary" href="#/demo">Try the demo</a>
-            <a className="btn" href="#/privacy">Privacy &amp; terms</a>
+            <a className="btn primary" href="#/demo">Open the demo</a>
+            <a className="btn" href="#/privacy">Privacy and terms</a>
           </div>
-        </SpotlightCard>
+        </section>
       </Reveal>
     </div>
   );
@@ -348,60 +335,39 @@ export function MethodPage() {
 /* ---------------- privacy ---------------- */
 export function PrivacyPage() {
   return (
-    <div className="page">
-      <p className="eyebrow"><ShieldCheck size={16} /> Privacy &amp; terms</p>
-      <h1 className="page-title">Family sees room warmth, not Amma’s life</h1>
+    <div className="page prose-page">
+      <h1 className="page-title">Privacy and terms</h1>
+      <p className="lede">The family sees how warm the room is. Nothing else about Amma's day.</p>
       <Reveal>
-        <SpotlightCard>
-          <h2>What we store</h2>
+        <section className="card">
+          <h2>What Khayal stores</h2>
           <ul>
-            <li><strong>Account:</strong> your email and display name (Amazon Cognito), language preference.</li>
-            <li><strong>Rooms:</strong> the profile you enter — size, window direction, draughts,
-              heater, bedding, city, parent’s name as you type it.</li>
-            <li><strong>History &amp; contract:</strong> morning check-ins, calibration state,
-              approvals and opt-in.</li>
-            <li><strong>Family circle:</strong> names and roles you enter for escalation order.</li>
-            <li><strong>Amma’s link:</strong> a random, revocable token per room. Opening it shows only
-              tonight’s message and plays its voice — no email, no room details, no history. Her taps
-              (kar diya / nahi ho paya / thand lag rahi hai) are stored with a time so the family sees them.
-              Revoking the link, deleting the room or deleting the account makes it stop working.</li>
+            <li>Your email, display name and language, for sign-in (Amazon Cognito).</li>
+            <li>The room details you enter, including the city and the name you use for your parent.</li>
+            <li>Morning check-ins, approvals, Amma's opt-in and the family members you add.</li>
+            <li>For Amma's link, a random code per room. The page it opens shows tonight's message and
+              nothing else. Her taps are saved with the time so the family can see them. Revoking the link,
+              deleting the room or deleting your account switches it off.</li>
           </ul>
-          <h2>What we never collect</h2>
-          <ul>
-            <li>No camera, no microphone recording, no location tracking, no contacts.</li>
-            <li>Amma needs no account and no app; nothing about her is tracked.</li>
-            <li>Live weather comes from Open-Meteo for a city coordinate — your device location is never requested.</li>
-          </ul>
-          <h2>Where it lives</h2>
-          <p>On AWS in <strong>Sydney (ap-southeast-2)</strong>: Cognito for sign-in, DynamoDB for
-            your rooms/history, Lambda + API Gateway for simulation, S3 for voice files
-            (30-day expiry). The public demo stores its state only in your browser’s
-            localStorage and sends nothing to an account.</p>
+          <h2>What Khayal never collects</h2>
+          <p>Location, camera, microphone recordings or contacts. Weather is looked up for the city
+            you choose, not for your phone's position.</p>
+          <h2>Where it's kept</h2>
+          <p>On AWS in Sydney (ap-southeast-2). Voice files are deleted after 30 days. The public demo
+            keeps its state in your browser and doesn't send it anywhere.</p>
           <h2>Your controls</h2>
-          <ul>
-            <li><strong>Export:</strong> Settings → Export my data downloads everything as JSON.</li>
-            <li><strong>Delete:</strong> Settings → Delete account removes your rooms, history,
-              contract and profile from the server and signs you out. This cannot be undone.</li>
-            <li><strong>Consent:</strong> no message goes to Amma without the Khayal Contract opt-in,
-              and she can stop it with one tap.</li>
-          </ul>
-        </SpotlightCard>
+          <p>Settings has an export of everything as a JSON file, and a delete button that removes your
+            rooms, history and account. Deleting can't be undone.</p>
+        </section>
       </Reveal>
       <Reveal>
-        <SpotlightCard>
-          <h2>Terms, in plain words</h2>
-          <ul>
-            <li>Khayal is a <strong>planning aid</strong>, not a medical device, not a thermometer,
-              and not an emergency service. Estimates can be wrong; use your own judgement
-              and check on Amma directly when in doubt.</li>
-            <li>Recommendations come from a fixed safety allowlist; never use combustion
-              heating in a sealed room or leave heaters unattended overnight.</li>
-            <li>The service is provided as-is during this hackathon build; features labelled
-              demo/simulated are exactly that.</li>
-            <li>One room per parent, by design. Whole-house modelling is out of scope.</li>
-          </ul>
-          <a className="btn primary" href="#/demo">Try the demo</a>
-        </SpotlightCard>
+        <section className="card">
+          <h2>Terms</h2>
+          <p>Khayal gives planning estimates. It isn't a thermometer, a medical device or an emergency
+            service, and an estimate can be wrong. If you're unsure, call Amma. Never use coal, wood or
+            gas heating in a closed room, and don't leave a heater on all night.</p>
+          <a className="btn primary" href="#/demo">Open the demo</a>
+        </section>
       </Reveal>
     </div>
   );
@@ -441,8 +407,8 @@ export function AuthPage({ mode, notice, onSignedIn }: {
   const [busy, setBusy] = useState(false);
 
   const titles = {
-    login: ['Welcome back', 'Sign in to see tonight’s verdict for Amma’s room.'],
-    signup: ['Create your account', 'Save Amma’s room once; Khayal checks every evening.'],
+    login: ['Welcome back', "Sign in to see tonight's estimate for Amma's room."],
+    signup: ['Create your account', 'Describe the room once. Khayal checks it every evening.'],
     forgot: ['Reset your password', 'We will email you a 6-digit code.'],
   } as const;
 
@@ -453,7 +419,7 @@ export function AuthPage({ mode, notice, onSignedIn }: {
       const e = err as AuthError;
       if (e.code === 'UserNotConfirmedException') {
         setStage('verify');
-        setInfo('Your email is not verified yet. Enter the 6-digit code we sent you — or resend it below.');
+        setInfo('Your email is not verified yet. Enter the 6-digit code we sent you, or send a new one below.');
       } else if (e.code === 'UsernameExistsException') {
         setFormError(`${e.message} `);
       } else {
@@ -519,7 +485,6 @@ export function AuthPage({ mode, notice, onSignedIn }: {
   return (
     <div className="page auth-page">
       <SpotlightCard className="auth-card">
-        <p className="eyebrow"><MoonStar size={16} /> Khayal account</p>
         <h1 className="page-title">
           {stage === 'verify' ? 'Verify your email' : stage === 'forgot-code' ? 'Set a new password' : titles[mode][0]}
         </h1>
@@ -657,7 +622,6 @@ export function SettingsPage({ me, user, lang, onLangChange, saveState, onSave, 
 
   return (
     <div className="page">
-      <p className="eyebrow"><HeartHandshake size={16} /> Your account</p>
       <h1 className="page-title">Settings</h1>
       <p className="sub left">Signed in as {user.email}. Rooms: {me.rooms.length} · history entries: {me.history.length}.</p>
       {error && (
@@ -687,7 +651,7 @@ export function SettingsPage({ me, user, lang, onLangChange, saveState, onSave, 
       <SpotlightCard>
         <h2>Family circle</h2>
         <p className="muted">Escalation order after Amma: first name first, backup last.
-          Names and roles only — no phone numbers are stored here.</p>
+          Names and roles only. No phone numbers are stored.</p>
         {family.map((member, i) => (
           <div className="family-row" key={i}>
             <Field label={i === 0 ? 'Family (first call)' : i === 1 ? 'Backup' : `Member ${i + 1}`}>
@@ -714,8 +678,7 @@ export function SettingsPage({ me, user, lang, onLangChange, saveState, onSave, 
 
       <SpotlightCard>
         <h2>Your data</h2>
-        <p>Export everything Khayal stores for you — profile, rooms, history, contract,
-          family circle — as a JSON file. Stored in AWS Sydney (ap-southeast-2); see{' '}
+        <p>Download everything Khayal stores for you as a JSON file. Stored in AWS Sydney (ap-southeast-2); see{' '}
           <a href="#/privacy">Privacy</a>.</p>
         <button className="btn" disabled={busy === 'export'}
           onClick={() => void wrap('export', onExport, 'Export downloaded ✓')}>
@@ -745,7 +708,6 @@ export function NotFoundPage({ path }: { path: string }) {
   return (
     <div className="page">
       <SpotlightCard className="auth-card">
-        <p className="eyebrow"><MoonStar size={16} /> 404</p>
         <h1 className="page-title">Ye kamra nahi mila</h1>
         <p>We could not find <code>{path}</code>. The room you are looking for may have moved.</p>
         <div className="row wrap">
@@ -760,7 +722,7 @@ export function NotFoundPage({ path }: { path: string }) {
 export function LoadingPage({ label = 'Loading your Khayal…' }: { label?: string }) {
   return (
     <div className="page" aria-busy="true">
-      <p className="eyebrow"><MoonStar size={16} /> {label}</p>
+      <p className="loading-label">{label}</p>
       <SpotlightCard><Skeleton lines={4} /></SpotlightCard>
       <SpotlightCard><Skeleton lines={3} /></SpotlightCard>
     </div>
