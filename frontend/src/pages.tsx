@@ -1,7 +1,7 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import {
-  CalendarClock, Download, Eye, EyeOff, HeartHandshake, Home, LogOut, MoonStar,
+  CalendarClock, Download, Eye, EyeOff, HeartHandshake, Home, LogOut, Menu, MoonStar, X,
   Plus, ShieldCheck, Sunrise, Trash2, TriangleAlert, Volume2,
 } from 'lucide-react';
 import demo from '../../contracts/demo-room.json';
@@ -15,39 +15,69 @@ import {
 import type { MeData, ProfileUpdate } from './api.js';
 import { STR, type FamilyMember, type Lang } from './lib.js';
 import { navigate } from './router.js';
-import { LiveDemoNext, NumberTicker, Reveal, Segmented, Skeleton, SpotlightCard, Toggle } from './components.js';
+import { LiveDemoNext, MenuSheet, NumberTicker, Reveal, Segmented, Skeleton, SpotlightCard, Toggle } from './components.js';
 import type { SaveState } from './Console.js';
 
 /* ---------------- shell: nav + footer ---------------- */
 export function TopNav({ user, route, onSignOut }: {
   user: AuthUser | null; route: string; onSignOut: () => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  useEffect(() => { setOpen(false); }, [route]);
   const link = (path: string, label: string) => (
     <a key={path} href={`#${path}`} aria-current={route === path.slice(1) ? 'page' : undefined}
       className={`nav-link ${route === path.slice(1) ? 'active' : ''}`}>{label}</a>
   );
+  const links = (
+    <>
+      {link('/demo', 'Demo')}
+      {link('/method', 'Method')}
+      {user ? (
+        <>
+          {link('/app', 'Open app')}
+          <span className="nav-user"><span className="avatar" aria-hidden>{(user.name || user.email || '?').trim().charAt(0).toUpperCase()}</span>
+            <span className="nav-email">{user.email}</span></span>
+          <button className="btn small nav-btn" onClick={onSignOut}><LogOut size={16} /> Sign out</button>
+        </>
+      ) : (
+        <>
+          {link('/login', 'Sign in')}
+          <a className="btn small primary nav-cta" href="#/signup">Create account</a>
+        </>
+      )}
+    </>
+  );
   return (
-    <header className="topnav">
-      <a className="brand" href="#/" aria-label="Khayal home">
-        <MoonStar size={22} aria-hidden /> Khayal <span className="brand-hi">ख़याल</span>
-      </a>
-      <nav aria-label="Main">
-        {link('/demo', 'Demo')}
-        {link('/method', 'Method')}
-        {user ? (
-          <>
-            {link('/app', 'Open app')}
-            <span className="avatar" aria-hidden>{(user.name || user.email || '?').trim().charAt(0).toUpperCase()}</span>
-            <span className="nav-email">{user.email}</span>
-            <button className="btn small nav-btn" onClick={onSignOut}><LogOut size={16} /> Sign out</button>
-          </>
-        ) : (
-          <>
-            {link('/login', 'Sign in')}
-            <a className="btn small primary nav-cta" href="#/signup">Create account</a>
-          </>
-        )}
-      </nav>
+    <header className={`topnav-wrap ${scrolled ? 'scrolled' : ''}`}>
+      <div className="topnav">
+        <a className="brand" href="#/" aria-label="Khayal home">
+          <MoonStar size={22} aria-hidden /> Khayal <span className="brand-hi">ख़याल</span>
+        </a>
+        <nav aria-label="Main" className="nav-desktop">{links}</nav>
+        <div className="nav-mobile">
+          {route !== 'demo' && <a className="btn small primary nav-cta" href="#/demo">Demo</a>}
+          <button className="icon-btn" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}>
+            <Menu size={24} />
+          </button>
+        </div>
+      </div>
+      <MenuSheet open={open} onClose={() => setOpen(false)}>
+        <div className="sheet-head">
+          <span className="brand"><MoonStar size={22} aria-hidden /> Khayal</span>
+          <button className="icon-btn" aria-label="Close menu" onClick={() => setOpen(false)}><X size={24} /></button>
+        </div>
+        <nav aria-label="Main" className="sheet-nav" onClick={(e) => { if ((e.target as HTMLElement).closest('a')) setOpen(false); }}>
+          {link('/', 'Home')}
+          {links}
+        </nav>
+      </MenuSheet>
     </header>
   );
 }

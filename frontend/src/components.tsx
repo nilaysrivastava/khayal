@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { AnimatePresence, animate, motion, useReducedMotion } from 'motion/react';
 import { CheckCircle2, Info, TriangleAlert } from 'lucide-react';
 
@@ -36,11 +36,11 @@ export function NumberTicker({ value, decimals = 1, suffix = '' }: { value: numb
 }
 
 /** Card with a cursor-following warm spotlight (hover devices only via CSS). */
-export function SpotlightCard({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function SpotlightCard({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) {
   const ref = useRef<HTMLElement | null>(null);
   return (
     <section
-      ref={ref}
+      ref={ref} id={id}
       className={`card spotlight ${className}`}
       onMouseMove={(e) => {
         const el = ref.current; if (!el) return;
@@ -155,5 +155,113 @@ export function LiveDemoNext() {
         </ul>
       </div>
     </div>
+  );
+}
+
+/* ---------- section nav: sticky, scroll-spy, sliding pill (21st.dev "animated tabs" pattern) ---------- */
+export interface SectionLink { id: string; label: string }
+export function SectionNav({ links, ariaLabel }: { links: SectionLink[]; ariaLabel: string }) {
+  const [active, setActive] = useState(links[0]?.id);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const els = links.map((l) => document.getElementById(l.id)).filter((e): e is HTMLElement => !!e);
+    if (!els.length || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver((entries) => {
+      const visible = entries.filter((e) => e.isIntersecting)
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (visible) setActive(visible.target.id);
+    }, { rootMargin: '-120px 0px -55% 0px', threshold: 0 });
+    els.forEach((e) => io.observe(e));
+    return () => io.disconnect();
+  }, [links]);
+  useEffect(() => {
+    // Keep the active pill visible in the horizontally scrolling strip (mobile).
+    const btn = listRef.current?.querySelector<HTMLElement>(`[data-id="${active}"]`);
+    btn?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  }, [active]);
+  const go = (id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const y = el.getBoundingClientRect().top + window.scrollY - 128;
+    window.scrollTo({ top: y, behavior: 'smooth' });
+    setActive(id);
+  };
+  return (
+    <nav className="section-nav" aria-label={ariaLabel}>
+      <div className="section-nav-inner" ref={listRef}>
+        {links.map((l) => (
+          <button key={l.id} data-id={l.id} className={`section-link ${active === l.id ? 'active' : ''}`}
+            aria-current={active === l.id ? 'true' : undefined} onClick={() => go(l.id)}>
+            {active === l.id && (
+              <motion.span layoutId="section-pill" className="section-pill"
+                transition={{ type: 'spring', stiffness: 420, damping: 36 }} />
+            )}
+            <span className="section-label">{l.label}</span>
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+/* ---------- tabs with animated underline + crossfading panels ---------- */
+export interface TabDef { id: string; label: ReactNode; content: ReactNode }
+export function Tabs({ tabs, ariaLabel, idPrefix }: { tabs: TabDef[]; ariaLabel: string; idPrefix: string }) {
+  const [active, setActive] = useState(tabs[0]?.id);
+  const current = tabs.find((t) => t.id === active) ?? tabs[0];
+  const onKey = (e: ReactKeyboardEvent, i: number) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+    setActive(next.id);
+    document.getElementById(`${idPrefix}-tab-${next.id}`)?.focus();
+  };
+  return (
+    <div className="tabs">
+      <div className="tab-list" role="tablist" aria-label={ariaLabel}>
+        {tabs.map((t, i) => (
+          <button key={t.id} id={`${idPrefix}-tab-${t.id}`} role="tab" aria-selected={active === t.id}
+            aria-controls={`${idPrefix}-panel`} tabIndex={active === t.id ? 0 : -1}
+            className={`tab ${active === t.id ? 'active' : ''}`} onClick={() => setActive(t.id)} onKeyDown={(e) => onKey(e, i)}>
+            {t.label}
+            {active === t.id && <motion.span layoutId={`${idPrefix}-underline`} className="tab-underline"
+              transition={{ type: 'spring', stiffness: 460, damping: 38 }} />}
+          </button>
+        ))}
+      </div>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={current.id} id={`${idPrefix}-panel`} role="tabpanel"
+          aria-labelledby={`${idPrefix}-tab-${current.id}`} className="tab-panel"
+          initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.18 }}>
+          {current.content}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/* ---------- mobile menu sheet ---------- */
+export function MenuSheet({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    if (!open) return;
+    const onEsc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onEsc);
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onEsc); document.body.style.overflow = ''; };
+  }, [open, onClose]);
+  return (
+    <AnimatePresence>
+      {open && (
+        <>
+          <motion.div className="sheet-backdrop" onClick={onClose}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} />
+          <motion.div className="sheet" role="dialog" aria-modal="true" aria-label="Menu"
+            initial={{ y: '-100%' }} animate={{ y: 0 }} exit={{ y: '-100%' }}
+            transition={{ type: 'spring', stiffness: 360, damping: 34 }}>
+            {children}
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
   );
 }

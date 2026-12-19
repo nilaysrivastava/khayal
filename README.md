@@ -38,7 +38,7 @@ On most nights Khayal says nothing, and that is by design.
    room's city. The 7-night strip is the real recorded week. Only some nights
    are red, and Khayal only speaks on those.
 
-![The demo: verdict above the fold, provenance badges, one decision](docs/images/demo-tonight.jpg)
+![The demo: the answer first — risk, temperature at the bed, one fix, provenance chips, sticky sections](docs/images/demo-tonight.jpg)
 
 ## Why
 
