@@ -10,7 +10,7 @@
 | Method and "What is real here" | https://ekayw9aiuj.execute-api.ap-southeast-2.amazonaws.com/#/method |
 | Health (live status) | https://ekayw9aiuj.execute-api.ap-southeast-2.amazonaws.com/health |
 | Repository | https://github.com/nilaysrivastava/khayal |
-| Video | VIDEO_LINK |
+| Video | https://www.youtube.com/watch?v=Dld0lm6Kw9I |
 
 This write-up follows the same order as the video.
 
